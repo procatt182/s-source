@@ -1,0 +1,33 @@
+# --- build outputs (regenerable: build_full.bat / build.sh) -------------------
+build/
+out/
+
+# --- generated payload objects (regenerable: tools/make_blob_obj.py) ----------
+src/payload/generated/*.obj
+vps-kit/src/payload/generated/*.obj
+
+# --- secrets / keys -----------------------------------------------------------
+# payload XOR key, panel session secret — regenerated per build/install
+*.key
+
+# --- oversized binaries (GitHub hard limit: 100 MB) ---------------------------
+# sliver-server: transfer out-of-band, or git lfs track + uncomment in .gitattributes
+rbh-vps-kit.zip
+vps-kit/sliver/sliver-server_linux-amd64
+
+# --- operator house guide: stays off the remote, it documents everything ------
+AGENTS.md
+
+# --- runtime junk -------------------------------------------------------------
+*.log
+logs/
+*.dmp
+
+# --- node / vercel site (when it lands here) ----------------------------------
+node_modules/
+.next/
+.env*
+
+# --- OS junk ------------------------------------------------------------------
+Thumbs.db
+desktop.ini

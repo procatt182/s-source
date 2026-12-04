@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}RBH — login{% endblock %}
+{% block nav %}{% endblock %}
+{% block main %}
+<div class="login-wrap">
+    <div class="card login-card">
+        <h1>RBH PANEL</h1>
+        <form method="post" action="{{ url_for('login') }}">
+            <input type="password" name="password" placeholder="panel password" autofocus required>
+            <div style="height:14px"></div>
+            <button style="width:100%">unlock</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

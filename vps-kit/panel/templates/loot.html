@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}RBH — loot{% endblock %}
+{% block main %}
+<div class="card">
+    <h2>Loot</h2>
+    <span class="muted">
+        phase B — the loot pipe lands with the stealer remake.
+        flow: stealer collects → zip → AES-256-GCM (campaign key) → POST /loot/&lt;campaign&gt;
+        → VPS streams ciphertext into Firebase → this page lists the bucket and
+        decrypts on download. nothing rests on the VPS, nothing readable on Google.
+    </span>
+</div>
+{% endblock %}

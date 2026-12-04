@@ -1,0 +1,9 @@
+[Unit]
+Description=RBH daily artifact rotation
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/rbh-builder
+ExecStart=/opt/rbh-builder/tools/rotate.sh

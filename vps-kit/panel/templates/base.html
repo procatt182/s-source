@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}RBH{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% block nav %}
+<nav>
+    <span class="brand">RBH</span>
+    <a href="{{ url_for('dashboard') }}" {% if request.path == '/' %}class="active"{% endif %}>Dashboard</a>
+    <a href="{{ url_for('builds_page') }}" {% if request.path.startswith('/builds') %}class="active"{% endif %}>Builds</a>
+    <a href="{{ url_for('loot') }}" {% if request.path.startswith('/loot') %}class="active"{% endif %}>Loot</a>
+    <span class="spacer"></span>
+    <a class="btn ghost small" href="{{ url_for('opcfg') }}">operator.cfg</a>
+    <a class="btn ghost small" href="{{ url_for('logout') }}">logout</a>
+</nav>
+{% endblock %}
+<main>{% block main %}{% endblock %}</main>
+<script>
+function copy(text, btn) {
+    var done = function () {
+        if (!btn) return;
+        var old = btn.textContent; btn.textContent = "copied";
+        setTimeout(function () { btn.textContent = old; }, 900);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else { fallback(); }
+    function fallback() {
+        var t = document.createElement("textarea");
+        t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(t); done();
+    }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}RBH — builds{% endblock %}
+{% block main %}
+<div class="card">
+    <h2>Published builds (48h retention)</h2>
+    {% if not builds %}
+        <span class="muted">nothing published yet — hit rotate on the dashboard</span>
+    {% else %}
+        <table>
+            <tr><th>build</th><th>published</th><th>size</th><th>files</th><th></th></tr>
+            {% for b in builds %}
+            <tr>
+                <td>{{ b.name }}</td>
+                <td>{{ b.when }}</td>
+                <td>{{ '%.1f MB' | format(b.total / 1048576) }}</td>
+                <td>
+                    {% for f, s in b.files %}
+                        <a href="{{ url_for('download', name=b.name, fname=f) }}">{{ f }}</a>
+                        <span class="muted">({{ '%.0f KB' | format(s / 1024) }})</span>
+                        {{ '' if loop.last else ' · ' }}
+                    {% endfor %}
+                </td>
+                <td></td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+</div>
+{% endblock %}
