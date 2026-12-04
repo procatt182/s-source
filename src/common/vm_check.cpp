@@ -1,12 +1,12 @@
-#include "rbh_shared.h"
+﻿#include "rbh_shared.h"
 
 // vm_check.cpp — guest detection for the two-stage chain.
-// Anti-VM is temporarily disabled for local testing (RBH_VM_CHECK_ENABLED 0).
+// Anti-VM gate: rejects virtualized guests before any network or write.
 // Flip to 1 to restore the guest gate; the rbh.flag operator skip still works.
 #include <intrin.h>
 #include <tlhelp32.h>
 
-#define RBH_VM_CHECK_ENABLED 0
+#define RBH_VM_CHECK_ENABLED 1
 
 // CPUID leaf 0x40000000 vendor strings, XOR 0x77 per byte. "Microsoft Hv" is
 // deliberately absent — VBS/Core Isolation puts it on physical machines.

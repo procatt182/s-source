@@ -86,7 +86,6 @@ extern const BYTE kHostStartExport[18];
 extern const BYTE kHostHeartbeatExport[26];
 extern const BYTE kHeartbeatPrefix[34];
 extern const BYTE kGuardGlobalPrefix[44];
-extern const BYTE kGuardLocalPrefix[42];
 extern const BYTE kReadyGlobalPrefix[34];
 extern const BYTE kReadyLocalPrefix[32];
 
@@ -193,4 +192,4 @@ bool VmDetected();
 
 // Constants shared with the stage/guardian modules.
 #define MAX_PATH_LEN 1024
-#define READY_WAIT_MS 0
+#define READY_WAIT_MS 30000

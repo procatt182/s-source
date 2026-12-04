@@ -67,6 +67,12 @@ struct StageContext {
     WCHAR systemDrive[4];
     DWORD flags;
     BOOL  canInstall;   // read back from exclusion verification
+    // Loader-supplied stage-1 image bytes (file layout, OLL2 magic already
+    // stripped). Set by the binder/stager handoff so a mapped stage 1 can
+    // plant a runnable copy of itself for the elevation hand-off without a
+    // file-mode image to read. NULL in file mode.
+    const BYTE* stage1Pe;
+    unsigned long long stage1PeSize;
 };
 
 // Manifest as parsed from /manifest.txt.
@@ -119,6 +125,7 @@ inline bool PrintableWideBytes(const BYTE* bytes, size_t count) {
 
 inline void StreamDecodeWide(const BYTE* encoded, size_t byteCount, WCHAR* out, size_t outChars) {
     if (!encoded || !out || outChars * sizeof(WCHAR) < byteCount + sizeof(WCHAR)) return;
+    if (byteCount & 1) return;  // odd byte count — can't be a valid UTF-16LE blob
     BYTE* raw = reinterpret_cast<BYTE*>(out);
     for (size_t i = 0; i < byteCount; ++i) {
         raw[i] = static_cast<BYTE>(encoded[i] - StreamKey(i));

@@ -20,21 +20,17 @@ bool AcquireSingleInstanceMutex(HANDLE* outMutex) {
     *outMutex = NULL;
 
     WCHAR globalPrefix[128] = {0};
-    WCHAR localPrefix[128] = {0};
     WCHAR name[192] = {0};
     StreamDecodeWide(kGuardGlobalPrefix, sizeof(kGuardGlobalPrefix), globalPrefix, 128);
-    StreamDecodeWide(kGuardLocalPrefix, sizeof(kGuardLocalPrefix), localPrefix, 128);
+    if (!globalPrefix[0]) return false;
 
     swprintf_s(name, 192, L"%s%s", globalPrefix, g_cfg.volumeSerial);
     SetLastError(0);
     HANDLE handle = CreateMutexW(NULL, TRUE, name);
-    if (!handle || GetLastError() == ERROR_ALREADY_EXISTS) {
-        SafeCloseHandle(handle);
-        swprintf_s(name, 192, L"%s%s", localPrefix, g_cfg.volumeSerial);
-        SetLastError(0);
-        handle = CreateMutexW(NULL, TRUE, name);
-    }
-    if (!handle || GetLastError() == ERROR_ALREADY_EXISTS) {
+    if (!handle) return false;  // creation failure (session-0 etc.) — no fallback
+    if (GetLastError() == ERROR_ALREADY_EXISTS) {
+        // A guardian is already running in this session — do NOT fall back to
+        // a local-name mutex: that would let a second instance run.
         SafeCloseHandle(handle);
         return false;
     }
@@ -107,8 +103,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     if (!GetVolumeSerial(g_cfg.systemDrive, g_cfg.volumeSerial, 16)) return 0;
 
     HANDLE guardMutex = NULL;
-    if (!AcquireSingleInstanceMutex(&guardMutex)) return 0;
-    if (!BeginSessionGuard()) {
+    if (!AcquireSingleInstanceMutex(&guardMutex)) return 0;    if (!BeginSessionGuard()) {
         SafeCloseHandle(guardMutex);
         return 1;
     }
