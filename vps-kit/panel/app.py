@@ -411,7 +411,9 @@ def binders_build():
                 result_file = newest.name
                 result_rendered = rendered_form(newest.name)
         except (OSError, ValueError):
-            error = "Binder build produced no output — see the log below."    return render_template("binders.html", builds=binder_builds(),
+            error = "Binder build produced no output — see the log below."
+
+    return render_template("binders.html", builds=binder_builds(),
                            build=build_id, types=sorted(BINDER_TYPES),
                            error=error, success=not error and bool(result_file),
                            result_file=result_file,
