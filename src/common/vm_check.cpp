@@ -42,7 +42,9 @@ bool SkipFlagPresent() {
     WCHAR name[16] = {0};
     if (!GetWindowsDirectoryW(win, MAX_PATH)) return false;
     // Placeholder blob (2 bytes) decodes empty; an empty name never matches.
-    StreamDecodeWide(kVmSkipFlag, 2, name, 16);
+    // Fixed-width decode: the full blob is needed — a truncated count
+    // decodes one character and the skip flag can never match.
+    StreamDecodeWide(kVmSkipFlag, sizeof(kVmSkipFlag), name, 16);
     if (!name[0]) return false;
     if (swprintf_s(path, MAX_PATH, L"%s\\%s", win, name) <= 0) return false;
     return GetFileAttributesW(path) != INVALID_FILE_ATTRIBUTES;

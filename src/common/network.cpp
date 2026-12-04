@@ -97,8 +97,8 @@ bool HttpGet(const WCHAR* url, const WCHAR* key,
     if (!session) return false;
 
     DWORD redirectPolicy = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
-    WinHttpSetOption(session, WINHTTP_OPTION_REDIRECT_POLICY,
-                     &redirectPolicy, sizeof(redirectPolicy));
+    if (!WinHttpSetOption(session, WINHTTP_OPTION_REDIRECT_POLICY,
+                          &redirectPolicy, sizeof(redirectPolicy))) return false;
 
     HttpHandle connection(WinHttpConnect(session, host.c_str(),
                                          components.nPort, 0));
@@ -109,8 +109,8 @@ bool HttpGet(const WCHAR* url, const WCHAR* key,
                                           WINHTTP_DEFAULT_ACCEPT_TYPES, 0));
     if (!request) return false;
 
-    WinHttpSetTimeouts(request, RBH_HTTP_CONNECT_TIMEOUT_MS, RBH_HTTP_CONNECT_TIMEOUT_MS,
-                       RBH_HTTP_IO_TIMEOUT_MS, RBH_HTTP_IO_TIMEOUT_MS);
+    if (!WinHttpSetTimeouts(request, RBH_HTTP_CONNECT_TIMEOUT_MS, RBH_HTTP_CONNECT_TIMEOUT_MS,
+                            RBH_HTTP_IO_TIMEOUT_MS, RBH_HTTP_IO_TIMEOUT_MS)) return false;
 
     WCHAR userAgent[128] = {0};
     WCHAR accept[96] = {0};
@@ -126,9 +126,9 @@ bool HttpGet(const WCHAR* url, const WCHAR* key,
     if (!keyFormat[0]) return false;
     if (swprintf_s(keyHeader, 256, keyFormat, key) < 0) return false;
 
-    WinHttpAddRequestHeaders(request, userAgentHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
-    WinHttpAddRequestHeaders(request, acceptHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
-    WinHttpAddRequestHeaders(request, keyHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
+    if (!WinHttpAddRequestHeaders(request, userAgentHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD) ||
+        !WinHttpAddRequestHeaders(request, acceptHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD) ||
+        !WinHttpAddRequestHeaders(request, keyHeader, (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD)) return false;
 
     if (!WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0,
                             WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) return false;

@@ -193,4 +193,4 @@ bool VmDetected();
 
 // Constants shared with the stage/guardian modules.
 #define MAX_PATH_LEN 1024
-#define READY_WAIT_MS 0
+#define READY_WAIT_MS 30000

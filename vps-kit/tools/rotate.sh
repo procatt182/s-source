@@ -6,6 +6,10 @@
 #   rotate.sh --no-build — re-publish + manifest only (no compile)
 set -euo pipefail
 
+# Mutual exclusion: the timer and the panel can both trigger a rotation.
+exec 9>/var/lock/rbh-rotate.lock
+flock -n 9 || { echo "[!] rotation already in progress"; exit 0; }
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PAYLOAD="/srv/payload"
 CONFIG="$ROOT/config/campaign.conf"

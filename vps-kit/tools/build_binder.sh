@@ -13,6 +13,10 @@
 #   7. publish to /srv/payload/<build>/binders/
 set -euo pipefail
 
+# Mutual exclusion with rotate.sh — same lock file.
+exec 8>/var/lock/rbh-rotate.lock
+flock -n 8 || { echo "[!] rotation in progress, cannot build binder now"; exit 1; }
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 

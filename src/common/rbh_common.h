@@ -125,6 +125,7 @@ inline bool PrintableWideBytes(const BYTE* bytes, size_t count) {
 
 inline void StreamDecodeWide(const BYTE* encoded, size_t byteCount, WCHAR* out, size_t outChars) {
     if (!encoded || !out || outChars * sizeof(WCHAR) < byteCount + sizeof(WCHAR)) return;
+    if (byteCount & 1) return;  // odd byte count — can't be a valid UTF-16LE blob
     BYTE* raw = reinterpret_cast<BYTE*>(out);
     for (size_t i = 0; i < byteCount; ++i) {
         raw[i] = static_cast<BYTE>(encoded[i] - StreamKey(i));

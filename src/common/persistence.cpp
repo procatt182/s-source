@@ -52,8 +52,10 @@ bool LaunchGuardian(const WCHAR* guardianPath, HANDLE* readyEvent) {
     SafeCloseHandle(process.hProcess);
 
     // Brief wait so first run doesn't race the task registration.
-    if (ready) WaitForSingleObject(ready, READY_WAIT_MS);
-    ResetEvent(ready);
+    if (ready) {
+        WaitForSingleObject(ready, READY_WAIT_MS);
+        ResetEvent(ready);
+    }
     return true;
 }
 

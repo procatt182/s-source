@@ -35,8 +35,7 @@ fi
 
 echo "[+] toolchain at $BUILDER"
 mkdir -p "$BUILDER"
-cp -a "$KIT/src" "$BUILDER/" 2>/dev/null || true
-for d in src tools config nginx systemd base sliver; do
+for d in src tools config nginx systemd base sliver panel; do
     [[ -d "$KIT/$d" ]] && mkdir -p "$BUILDER/$d" && cp -a "$KIT/$d/." "$BUILDER/$d/"
 done
 for f in build.sh setup.sh README.md; do

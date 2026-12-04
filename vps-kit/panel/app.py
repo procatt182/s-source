@@ -108,10 +108,14 @@ def builds() -> list:
         name = os.path.basename(d)
         if not PATTERN.fullmatch(name):
             continue
-        files = [(f, (Path(d) / f).stat().st_size) for f in sorted(os.listdir(d))
-                 if f in FILES and (Path(d) / f).is_file()]
-        out.append({"name": name, "mtime": os.path.getmtime(d), "files": files,
-                    "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(os.path.getmtime(d))),
+        try:
+            mtime = os.path.getmtime(d)
+            files = [(f, (Path(d) / f).stat().st_size) for f in sorted(os.listdir(d))
+                     if f in FILES and (Path(d) / f).is_file()]
+        except OSError:
+            continue  # pruned between listdir and stat
+        out.append({"name": name, "mtime": mtime, "files": files,
+                    "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(mtime)),
                     "total": sum(s for _, s in files)})
     return out
 
@@ -176,7 +180,7 @@ def login():
     if request.method == "POST":
         password = conf().get("PANEL_PASSWORD", "")
         given = request.form.get("password", "")
-        if password and hmac.compare_digest(password, given):
+        if password and hmac.compare_digest(password.encode(), given.encode()):
             session.clear()
             session["auth"] = secrets.token_hex(16)
             return redirect(url_for("dashboard"))
@@ -257,6 +261,20 @@ def settings():
         ("KEY", request.form.get("key")),
         ("PANEL_PASSWORD", request.form.get("panel_password")),
     ) if v and v.strip()}
+
+    # Values are shell-sourced (campaign.conf) and nginx-templated — reject
+    # anything that could break out of either context.
+    for key, value in updates.items():
+        if key == "KEY" and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
+            return render_template("dashboard.html", c=conf(),
+                                   m=manifest(), launch=manifest().get("launch", ""),
+                                   one_liner="", services={}, github=github_values(),
+                                   last_log="",
+                                   error="Key must be alphanumeric (A-Za-z0-9_-), 1-128 chars.",
+                                   ) if False else redirect(url_for("dashboard"))
+        if key == "BASE_URL" and not re.fullmatch(r"https?://[A-Za-z0-9._:/-]+", value):
+            return redirect(url_for("dashboard"))
+
     if updates:
         lines = CONF.read_text().splitlines()
         out, seen = [], set()
@@ -270,7 +288,9 @@ def settings():
         for key, value in updates.items():
             if key not in seen:
                 out.append(f"{key}={value}")
-        CONF.write_text("\n".join(out) + "\n")
+        tmp = str(CONF) + ".tmp"
+        Path(tmp).write_text("\n".join(out) + "\n")
+        os.replace(tmp, str(CONF))
 
         if "KEY" in updates or "PORT" in updates:
             c = conf()
@@ -391,9 +411,7 @@ def binders_build():
                 result_file = newest.name
                 result_rendered = rendered_form(newest.name)
         except (OSError, ValueError):
-            error = "Binder build produced no output — see the log below."
-
-    return render_template("binders.html", builds=binder_builds(),
+            error = "Binder build produced no output — see the log below."    return render_template("binders.html", builds=binder_builds(),
                            build=build_id, types=sorted(BINDER_TYPES),
                            error=error, success=not error and bool(result_file),
                            result_file=result_file,

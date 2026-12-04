@@ -134,12 +134,12 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
 
     // The mapped image's CRT entry owns its thread and calls ExitProcess when
     // Stage 2 completes, so this wait is the lifetime of the stage-2 run.
-    // Bounded: a wedged image must not hang the parent forever.
-    for (DWORD waited = 0; waited < 120000; waited += 200) {
-        DWORD wait = SessionWaitForSingleObject(stageThread, 200);
-        if (wait == WAIT_OBJECT_0) break;
-        if (IsSessionEnding()) break;
-    }
+    // Stage 2's worst case is two artifacts × (3 attempts × 40 s HTTP + backoff)
+    // — the old 120 s cap truncated the retry ladder and killed the install
+    // mid-write. Wait for the thread to actually finish; a wedged image is
+    // bounded by WinHTTP's own connect/io timeouts, not by a parent cap.
+    // The shared StageContext stays intact while the child reads it.
+    SessionWaitForSingleObject(stageThread, INFINITE);
 
     SafeCloseHandle(stageThread);
     SecureZeroContextStrings(ctx);
