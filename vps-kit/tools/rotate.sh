@@ -24,6 +24,13 @@ echo "[+] rotating -> $BUILD_ID (launch $LAUNCH)"
 python3 "$ROOT/tools/set_strings.py" \
     --base "$BASE_URL" --key "$KEY" --launch "$LAUNCH"
 
+# The pull-key gate must move with the campaign key — GitHub, baked blob,
+# nginx and campaign.conf all rotate together, or pulls 403.
+sed -e "s/RBH_CAMPAIGN_KEY_PLACEHOLDER/$KEY/" -e "s/RBH_PORT_PLACEHOLDER/$PORT/" \
+    "$ROOT/nginx/rbh.conf" > /etc/nginx/sites-available/rbh
+nginx -t 2>&1 | tail -1
+systemctl reload nginx
+
 if [[ "${1:-}" != "--no-build" ]]; then
     # Daily payload key -> blob + key objects -> full chain build.
     echo "$SEED$LAUNCH" | head -c 64 > "$ROOT/build/payload.key"
