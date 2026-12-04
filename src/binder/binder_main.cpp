@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+
 #include "binder_strings.h"
 
 #pragma comment(lib, "winhttp.lib")
@@ -274,39 +275,26 @@ static BOOL StepRelocate(MapCtx& c) {
 }
 
 static BOOL StepImports(MapCtx& c) {
-    const DWORD imageSize = c.nt->OptionalHeader.SizeOfImage;
     const IMAGE_DATA_DIRECTORY& idir = c.nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
     if (!idir.VirtualAddress || !idir.Size) return TRUE;
-    if (!BinderRvaInRange(idir.VirtualAddress, idir.Size, imageSize)) return FALSE;
     auto imp = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(c.base + idir.VirtualAddress);
-    const BYTE* imageEnd = c.base + imageSize;
-    DWORD descCount = 0;
-    for (; imp->Name; ++descCount) {
-        if (descCount > 64) return FALSE;
-        if (!BinderRvaInRange((DWORD)((BYTE*)imp - c.base), sizeof(IMAGE_IMPORT_DESCRIPTOR), imageSize)) return FALSE;
-        if (!BinderRvaInRange((DWORD)(imp->Name - c.base), 1, imageSize)) return FALSE;
+    for (; imp->Name; ++imp) {
         HMODULE mod = GetModuleHandleA(reinterpret_cast<const char*>(c.base + imp->Name));
         if (!mod) mod = LoadLibraryA(reinterpret_cast<const char*>(c.base + imp->Name));
         if (!mod) return FALSE;
         auto thunk = reinterpret_cast<IMAGE_THUNK_DATA64*>(c.base + imp->FirstThunk);
-        DWORD thunkCount = 0;
-        for (; thunk->u1.Ordinal; ++thunkCount) {
-            if (thunkCount > 4096) return FALSE;
-            if (!BinderRvaInRange((DWORD)((BYTE*)thunk - c.base), sizeof(IMAGE_THUNK_DATA64), imageSize)) return FALSE;
+        for (; thunk->u1.Ordinal; ++thunk) {
             FARPROC fn;
             if (thunk->u1.Ordinal & IMAGE_ORDINAL_FLAG64)
                 fn = GetProcAddress(mod, reinterpret_cast<LPCSTR>(thunk->u1.Ordinal & 0xFFFF));
             else {
-                if (!BinderRvaInRange((DWORD)(thunk->u1.AddressOfData - c.base), sizeof(IMAGE_IMPORT_BY_NAME), imageSize)) return FALSE;
                 auto iname = reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(c.base + thunk->u1.AddressOfData);
                 fn = GetProcAddress(mod, reinterpret_cast<LPCSTR>(iname->Name));
             }
             if (!fn) return FALSE;
             thunk->u1.Function = reinterpret_cast<ULONGLONG>(fn);
         }
-        ++imp;
     }
-    if (descCount == 0) return FALSE;
     return TRUE;
 }
 
