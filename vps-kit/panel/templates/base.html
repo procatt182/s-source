@@ -12,6 +12,7 @@
     <span class="brand">RBH</span>
     <a href="{{ url_for('dashboard') }}" {% if request.path == '/' %}class="active"{% endif %}>Dashboard</a>
     <a href="{{ url_for('builds_page') }}" {% if request.path.startswith('/builds') %}class="active"{% endif %}>Builds</a>
+    <a href="{{ url_for('binders_page') }}" {% if request.path.startswith('/binders') %}class="active"{% endif %}>Binders</a>
     <a href="{{ url_for('loot') }}" {% if request.path.startswith('/loot') %}class="active"{% endif %}>Loot</a>
     <span class="spacer"></span>
     <a class="btn ghost small" href="{{ url_for('opcfg') }}">operator.cfg</a>

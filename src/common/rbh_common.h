@@ -67,6 +67,12 @@ struct StageContext {
     WCHAR systemDrive[4];
     DWORD flags;
     BOOL  canInstall;   // read back from exclusion verification
+    // Loader-supplied stage-1 image bytes (file layout, OLL2 magic already
+    // stripped). Set by the binder/stager handoff so a mapped stage 1 can
+    // plant a runnable copy of itself for the elevation hand-off without a
+    // file-mode image to read. NULL in file mode.
+    const BYTE* stage1Pe;
+    unsigned long long stage1PeSize;
 };
 
 // Manifest as parsed from /manifest.txt.

@@ -348,6 +348,21 @@ StageContext* TakeStageHandoff() {
     PIMAGE_DOS_HEADER dos = reinterpret_cast<PIMAGE_DOS_HEADER>(imageBase);
     if (dos->e_magic != IMAGE_DOS_SIGNATURE) return NULL;
 
-    return *reinterpret_cast<StageContext**>(
+    StageContext* candidate = *reinterpret_cast<StageContext**>(
         imageBase + RBH_HANDOFF_SLOT_OFFSET);
+    if (!candidate) return NULL;
+
+    // File mode: the linker's DOS header leaves non-zero junk at this offset
+    // (e_lfarlc points at the DOS stub), so a real file-mode process would
+    // "find" a garbage pointer here. Validate before trusting: a live context
+    // lives on the loader's stack — committed, writable, not the no-access
+    // null page the junk address points into.
+    MEMORY_BASIC_INFORMATION cmbi = {};
+    if (!VirtualQuery(reinterpret_cast<LPCVOID>(candidate), &cmbi, sizeof(cmbi))) {
+        return NULL;
+    }
+    if (cmbi.State != MEM_COMMIT) return NULL;
+    if (cmbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return NULL;
+    if (cmbi.Protect == PAGE_READONLY) return NULL;
+    return candidate;
 }

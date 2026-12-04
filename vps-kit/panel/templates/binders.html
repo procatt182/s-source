@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}RBH — binders{% endblock %}
+{% block main %}
+
+<div class="card">
+    <h2>Build a binder — current build: {{ build or 'none' }}</h2>
+    {% if not build %}
+        <span class="muted">No published build — hit rotate on the dashboard first.</span>
+    {% else %}
+        <form method="post" action="{{ url_for('binders_build') }}" enctype="multipart/form-data">
+            <label>Decoy document (the file that opens on double-click, max 64 MB)</label>
+            <input type="file" name="decoy" required>
+            <label>Type (drives the icon + size profile)</label>
+            <select name="type" style="width:100%; background:var(--bg); color:var(--text);
+                     border:1px solid var(--line); border-radius:8px; font:13px var(--mono); padding:10px 12px">
+                {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+            </select>
+            <label>Display name — the fake extension is what the victim sees</label>
+            <input type="text" name="name" placeholder="Invoice.pdf" required>
+            <div class="row" style="margin-top:14px">
+                <button>build binder</button>
+                <span class="muted">fresh compile · decoy appended · RTLO rename · ~30 s</span>
+            </div>
+        </form>
+    {% endif %}
+
+    {% if error %}<div class="flash" style="margin-top:14px; border-color:var(--bad); color:var(--bad)">{{ error }}</div>{% endif %}
+    {% if success is defined and success %}
+        <div class="flash" style="margin-top:14px; border-color:var(--ok)">
+            <div><strong>binder ready</strong></div>
+            <div class="kv" style="margin-top:8px">
+                <span class="k">renders as</span><span class="v">{{ result_rendered }}</span>
+                <span class="k">real name</span><span class="v mono">{{ result_file }}</span>
+                <span class="k">build</span><span class="v">{{ result_build }}</span>
+            </div>
+            <div class="row" style="margin-top:10px">
+                <a class="btn" href="{{ url_for('binders_download', build=result_build, fname=result_file) }}">download binder</a>
+            </div>
+        </div>
+    {% endif %}
+    {% if log is defined and log %}
+        <h2 style="margin-top:18px">Build log</h2>
+        <pre style="max-height:220px">{{ log }}</pre>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h2>How it works</h2>
+    <span class="muted">
+        The binder is a fresh compile per request — no templates. It opens the decoy,
+        pulls the current build through the key gate, and maps stage 1 in memory.
+        The elevation plant is written from memory and deleted at once; nothing
+        executable persists until the install gate passes. Packaged binders die
+        with their build at the 48 h prune — rebuild after rotating.
+    </span>
+</div>
+
+<div class="card">
+    <h2>Packaged binders</h2>
+    {% if not builds %}
+        <span class="muted">nothing packaged yet</span>
+    {% else %}
+        <table>
+            <tr><th>renders as</th><th>real name</th><th>build</th><th>size</th><th></th></tr>
+            {% for b in builds %}
+            <tr>
+                <td>{{ b.rendered }}</td>
+                <td class="mono">{{ b.file }}</td>
+                <td>{{ b.build }}</td>
+                <td>{{ '%.1f MB' | format(b.size / 1048576) }}</td>
+                <td><a class="btn ghost small" href="{{ url_for('binders_download', build=b.build, fname=b.file) }}">download</a></td>
+            </tr>
+            {% endfor %}
+        </table>
+    {% endif %}
+</div>
+
+{% endblock %}
