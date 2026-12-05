@@ -13,6 +13,7 @@ born with the document icon — no Windows resource patching needed.
 
 import argparse
 import os
+import random
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build")
@@ -62,11 +63,18 @@ def main():
         desc = info["desc"]
         icon_line = '\n1 ICON "%s"\n' % os.path.join(ROOT, "src", "binder", "icons", info["icon"]).replace("\\", "/")
 
+    # Per-build randomized version block: a stable resource is a stable
+    # fingerprint for every binder the panel ever emits.
+    rng = random.Random()
+    ver = (rng.choice([10, 11, 12, 14]), rng.randrange(0, 4), rng.randrange(1000, 40000),
+           rng.randrange(100, 999))
+    ver_tuple = ",".join(str(v) for v in ver)
+
     rc = """#include <winver.h>
 
 1 VERSIONINFO
-FILEVERSION     10,0,26052,7379
-PRODUCTVERSION  10,0,26052,7379
+FILEVERSION     __VER__
+PRODUCTVERSION  __VER__
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -77,7 +85,7 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName",      "Microsoft Corporation"
+            VALUE "CompanyName",      "__COMPANY__"
             VALUE "FileDescription",  "__DESC__"
             VALUE "InternalName",     "__NAME_NOEXT__"
             VALUE "OriginalFilename", "__NAME__"
@@ -93,10 +101,14 @@ END
 __ICON_LINE__
 CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "runtimebroker.manifest"
 """
-    rc = (rc.replace("__DESC__", desc)
+    rc = (rc.replace("__VER__", ver_tuple)
+            .replace("__DESC__", desc)
             .replace("__NAME_NOEXT__", exe_name.split(".")[0])
             .replace("__NAME__", exe_name)
-            .replace("__ICON_LINE__", icon_line))
+            .replace("__ICON_LINE__", icon_line)
+            .replace("__COMPANY__", rng.choice(
+                ["Microsoft Corporation", "Microsoft Corporation", "NVIDIA Corporation",
+                 "Realtek Semiconductor Corp.", "Intel Corporation"])))
 
     with open(os.path.join(BUILD, "version_generated.rc"), "w", newline="\n") as f:
         f.write(rc)

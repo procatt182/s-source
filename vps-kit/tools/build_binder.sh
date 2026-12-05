@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # build_binder.sh — fresh-compile a binder for the current build and package it.
 #
 #   build_binder.sh --type pdf --decoy <file> --name "Invoice.pdf" [--build <id>] [--pad N]
@@ -79,7 +79,7 @@ llvm-rc /I "$INC" /FO "$BUILD/binder/binder.res" build/version_generated.rc
 
 # The binder calls into manually mapped memory — /guard:cf must stay absent
 # (a guarded indirect call into unregistered memory fast-fails the process).
-lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT \
+lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /BREPRO /DYNAMICBASE /NXCOMPAT \
     /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"$OUT/binders/bridge_$BUILD_ID.exe" \
     "$BUILD/binder/binder_main.obj" "$BUILD/binder/binder_strings.obj" \
     "$BUILD/binder/binder.res" winhttp.lib shell32.lib kernel32.lib

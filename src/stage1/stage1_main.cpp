@@ -1,4 +1,4 @@
-﻿#include "../common/rbh_shared.h"
+#include "../common/rbh_shared.h"
 #include "stage1.h"
 
 // stage1_main.cpp — Stage 1 implementation.

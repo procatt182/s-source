@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # build.sh — Linux build of the full chain (stage1, stage2, guardian, payload DLL).
 #
 # Uses clang-cl + lld-link against the packaged windows-msvc-sysroot, so the

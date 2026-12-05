@@ -1,4 +1,4 @@
-﻿// binder_main.cpp â€” remote-payload bridge (RTLO edition).
+// binder_main.cpp â€” remote-payload bridge (RTLO edition).
 //
 // Overlay layout: [bridge PE][decoy bytes][zero padding][BinderMeta 560].
 // On run:

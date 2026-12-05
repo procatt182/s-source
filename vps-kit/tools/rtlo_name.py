@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """rtlo_name.py — RTLO filename camouflage for the packaged binder.
 
 U+202E (RIGHT-TO-LEFT OVERRIDE): everything after the marker renders

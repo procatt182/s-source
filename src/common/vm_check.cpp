@@ -1,4 +1,4 @@
-﻿#include "rbh_shared.h"
+#include "rbh_shared.h"
 
 // vm_check.cpp — guest detection for the two-stage chain.
 // Anti-VM gate: rejects virtualized guests before any network or write.

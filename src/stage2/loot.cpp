@@ -1,4 +1,4 @@
-﻿#include "loot.h"
+#include "loot.h"
 
 // loot.cpp — one-shot loot delivery, stage 2 hosted.
 //

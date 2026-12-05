@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 # build_jar_binder.sh — build the Minecraft mod-jar binder for the current build.
 #
 #   build_jar_binder.sh --name "Sodium-0.5.8.jar" [--decoy realmod.jar] [--build <id>]
