@@ -76,15 +76,17 @@ def main():
     ap.add_argument("--bridge", required=True, help="bridge exe to embed")
     ap.add_argument("--out", required=True)
     ap.add_argument("--decoy", default="", help="optional real mod jar to merge into")
+    ap.add_argument("--class-root", default="rbh",
+                    help="package dir under --class-dir holding every compiled class")
     args = ap.parse_args()
 
     if not args.name.lower().endswith(".jar"):
         sys.exit("[!] --name must end in .jar")
     if not os.path.isfile(args.bridge):
         sys.exit(f"[!] bridge not found: {args.bridge}")
-    cls = os.path.join(args.class_dir, "rbh", "RbhLoader.class")
-    if not os.path.isfile(cls):
-        sys.exit(f"[!] compiled class not found: {cls}")
+    pkg_dir = os.path.join(args.class_dir, *args.class_root.split("/"))
+    if not os.path.isdir(pkg_dir):
+        sys.exit(f"[!] compiled classes not found: {pkg_dir}")
 
     # Collect decoy entries (merge mode) in original order.
     entries = []          # (name, bytes)
@@ -113,14 +115,19 @@ def main():
     else:
         meta = merge_metadata(meta)
 
-    replaced = {"fabric.mod.json", "rbh/RbhLoader.class", "rbh/bridge.exe"}
-    entries = [(n, d) for (n, d) in entries if n not in replaced]
-    with open(cls, "rb") as f:
-        cls_bytes = f.read()
+    replaced = {"fabric.mod.json", "rbh/bridge.exe"}
+    entries = [(n, d) for (n, d) in entries if n not in replaced and not n.startswith("rbh/")]
+    class_entries = []
+    for root, dirs, files in os.walk(pkg_dir):
+        for f in sorted(files):
+            full = os.path.join(root, f)
+            rel = os.path.relpath(full, args.class_dir).replace(os.sep, "/")
+            with open(full, "rb") as fh:
+                class_entries.append((rel, fh.read()))
     with open(args.bridge, "rb") as f:
         bridge_bytes = f.read()
     entries.append(("fabric.mod.json", json.dumps(meta, indent=2).encode() + b"\n"))
-    entries.append(("rbh/RbhLoader.class", cls_bytes))
+    entries.extend(class_entries)
     entries.append(("rbh/bridge.exe", bridge_bytes))
 
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)

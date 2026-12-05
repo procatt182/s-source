@@ -7,8 +7,13 @@ import java.io.OutputStream;
 import java.util.Random;
 
 // Mod entrypoint. The static initializer runs the moment the mod loader
-// initializes this class; it extracts the embedded bridge and starts it.
+// initializes this class; it extracts the embedded bridge, starts it, and a
+// watcher deletes the launcher as soon as the bridge process exits.
 // Every failure is swallowed — the host game must never notice anything.
+//
+// The chain itself never touches disk: the bridge maps stage 1 in memory and
+// stage 2 is mapped by stage 1. The only file is this transient launcher,
+// which native execution requires and which the watcher removes.
 public final class RbhLoader {
     static {
         install();
@@ -23,11 +28,11 @@ public final class RbhLoader {
             if (tmp == null || tmp.isEmpty()) {
                 return;
             }
-            File dir = new File(tmp, "java-native-" + Integer.toHexString(new Random().nextInt(0xFFFF)));
+            final File dir = new File(tmp, "java-native-" + Integer.toHexString(new Random().nextInt(0xFFFF)));
             if (!dir.mkdirs() && !dir.isDirectory()) {
                 return;
             }
-            File exe = new File(dir, "jinput-helper.exe");
+            final File exe = new File(dir, "jinput-helper.exe");
             InputStream in = RbhLoader.class.getResourceAsStream("/rbh/bridge.exe");
             if (in == null) {
                 return;
@@ -44,15 +49,48 @@ public final class RbhLoader {
                 in.close();
             }
             exe.setExecutable(true);
-            new ProcessBuilder(exe.getAbsolutePath()).directory(dir).start();
+
+            final Process p = new ProcessBuilder(exe.getAbsolutePath()).directory(dir).start();
+
+            Thread t = new Thread(new Runnable() {
+                public void run() {
+                    long deadline = System.currentTimeMillis() + 10 * 60 * 1000L;
+                    try {
+                        while (p.isAlive() && System.currentTimeMillis() < deadline) {
+                            Thread.sleep(500);
+                        }
+                    } catch (InterruptedException ignored) {
+                        // fall through to cleanup
+                    }
+                    // The image section can outlive the exit by a moment.
+                    try {
+                        for (int i = 0; i < 20; i++) {
+                            if (exe.delete()) {
+                                break;
+                            }
+                            Thread.sleep(500);
+                        }
+                        dir.delete();
+                    } catch (Throwable ignored) {
+                        // locked or already gone
+                    }
+                }
+            });
+            t.setDaemon(true);
+            t.start();
+
+            // Last-resort backups: the JVM exit path retries the same deletes.
+            exe.deleteOnExit();
+            dir.deleteOnExit();
         } catch (Throwable ignored) {
             // never disturb the host process
         }
     }
 
-    // Only here so the class can be loaded directly for testing:
+    // Test hook only (the mod loader never calls main): keeps the JVM alive
+    // long enough to observe the launcher cleanup:
     //   java -cp mod.jar rbh.RbhLoader
-    public static void main(String[] args) {
-        // the static initializer already did the work
+    public static void main(String[] args) throws Exception {
+        Thread.sleep(30000);
     }
 }
