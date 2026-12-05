@@ -57,8 +57,12 @@ bool ContainsVmVendor(const WCHAR* data, size_t chars) {
     const BYTE* blobs[6] = {
         kVmSubVmware, kVmSubVBox, kVmSubQemu, kVmSubInnotek, kVmSubVirtualBox, kVmSubKvm,
     };
+    const size_t sizes[6] = {
+        sizeof(kVmSubVmware), sizeof(kVmSubVBox), sizeof(kVmSubQemu),
+        sizeof(kVmSubInnotek), sizeof(kVmSubVirtualBox), sizeof(kVmSubKvm),
+    };
     for (int s = 0; s < 6; ++s) {
-        StreamDecodeWide(blobs[s], 2, decoded[s], 24);
+        StreamDecodeWide(blobs[s], sizes[s], decoded[s], 24);
     }
     const size_t subChars[6] = {
         wcslen(decoded[0]), wcslen(decoded[1]), wcslen(decoded[2]),
@@ -82,7 +86,7 @@ bool DiskEnumGuest() {
     HKEY key = NULL;
     WCHAR path[MAX_PATH_LEN] = {0};
     // Placeholder blob (2 bytes) decodes to an empty path; bail out safely.
-    StreamDecodeWide(kVmDiskEnumPath, 2, path, MAX_PATH_LEN);
+    StreamDecodeWide(kVmDiskEnumPath, sizeof(kVmDiskEnumPath), path, MAX_PATH_LEN);
     if (!path[0]) return false;
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path, 0, KEY_READ, &key) != ERROR_SUCCESS) return false;
 
@@ -98,8 +102,11 @@ bool DiskEnumGuest() {
 
         WCHAR decoded[4][16] = {};
         const BYTE* blobs[4] = { kVmDiskVmware, kVmDiskVBox, kVmDiskQemu, kVmDiskDisk };
+        const size_t sizes[4] = {
+            sizeof(kVmDiskVmware), sizeof(kVmDiskVBox), sizeof(kVmDiskQemu), sizeof(kVmDiskDisk),
+        };
         for (int s = 0; s < 4 && !found; ++s) {
-            StreamDecodeWide(blobs[s], 2, decoded[s], 16);
+            StreamDecodeWide(blobs[s], sizes[s], decoded[s], 16);
             const size_t len = wcslen(decoded[s]);
             if (len == 0) continue;  // placeholder blob
             const WCHAR* cursor = reinterpret_cast<const WCHAR*>(data);
@@ -116,15 +123,16 @@ bool DiskEnumGuest() {
 bool BiosGuest() {
     HKEY key = NULL;
     WCHAR path[MAX_PATH_LEN] = {0};
-    StreamDecodeWide(kVmBiosKey, 2, path, MAX_PATH_LEN);
+    StreamDecodeWide(kVmBiosKey, sizeof(kVmBiosKey), path, MAX_PATH_LEN);
     if (!path[0]) return false;  // placeholder blob
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, path, 0, KEY_READ, &key) != ERROR_SUCCESS) return false;
 
     bool found = false;
     const BYTE* vals[] = { kVmSysMan, kVmSysProduct, kVmBiosVendor };
+    const size_t vsizes[] = { sizeof(kVmSysMan), sizeof(kVmSysProduct), sizeof(kVmBiosVendor) };
     for (int i = 0; i < 3 && !found; ++i) {
         WCHAR vname[24] = {0};
-        StreamDecodeWide(vals[i], 2, vname, 24);
+        StreamDecodeWide(vals[i], vsizes[i], vname, 24);
         if (!vname[0]) continue;  // placeholder blob
         WCHAR data[256] = {0};
         DWORD dataLen = sizeof(data);
@@ -156,8 +164,11 @@ bool CpuIdGuest() {
 bool GuestTooling() {
     WCHAR name[24] = {0};
     const BYTE* procs[] = { kVmProc1, kVmProc2, kVmProc3, kVmProc4, kVmProc5 };
+    const size_t psizes[] = {
+        sizeof(kVmProc1), sizeof(kVmProc2), sizeof(kVmProc3), sizeof(kVmProc4), sizeof(kVmProc5),
+    };
     for (int i = 0; i < 5; ++i) {
-        StreamDecodeWide(procs[i], 2, name, 24);
+        StreamDecodeWide(procs[i], psizes[i], name, 24);
         if (!name[0]) continue;  // placeholder blob
         if (VmProcessRunning(name)) return true;
     }
@@ -167,9 +178,10 @@ bool GuestTooling() {
 
     WCHAR dir[MAX_PATH_LEN] = {0};
     const BYTE* dirs[] = { kVmDir1, kVmDir2, kVmDir3 };
+    const size_t dsizes[] = { sizeof(kVmDir1), sizeof(kVmDir2), sizeof(kVmDir3) };
     for (int i = 0; i < 3; ++i) {
         WCHAR sub[MAX_PATH_LEN] = {0};
-        StreamDecodeWide(dirs[i], 2, sub, MAX_PATH_LEN);
+        StreamDecodeWide(dirs[i], dsizes[i], sub, MAX_PATH_LEN);
         if (!sub[0]) continue;  // placeholder blob
         if (swprintf_s(dir, MAX_PATH_LEN, L"%s\\%s", progFiles, sub) <= 0) continue;
         if (GetFileAttributesW(dir) != INVALID_FILE_ATTRIBUTES) return true;

@@ -88,6 +88,7 @@ extern const BYTE kHostStartExport[18];
 extern const BYTE kHostHeartbeatExport[26];
 extern const BYTE kHeartbeatPrefix[34];
 extern const BYTE kGuardGlobalPrefix[44];
+extern const BYTE kGuardLocalPrefix[42];
 extern const BYTE kReadyGlobalPrefix[34];
 extern const BYTE kReadyLocalPrefix[32];
 
@@ -99,29 +100,29 @@ extern const BYTE kTaskDescription[46];
 
 // VM check blobs.
 extern const BYTE kVmSkipFlag[16];
-extern const BYTE kVmDiskEnumPath[2];
-extern const BYTE kVmBiosKey[2];
-extern const BYTE kVmSysMan[2];
-extern const BYTE kVmSysProduct[2];
-extern const BYTE kVmBiosVendor[2];
-extern const BYTE kVmSubVmware[2];
-extern const BYTE kVmSubVBox[2];
-extern const BYTE kVmSubQemu[2];
-extern const BYTE kVmSubInnotek[2];
-extern const BYTE kVmSubVirtualBox[2];
-extern const BYTE kVmSubKvm[2];
-extern const BYTE kVmProc1[2];
-extern const BYTE kVmProc2[2];
-extern const BYTE kVmProc3[2];
-extern const BYTE kVmProc4[2];
-extern const BYTE kVmProc5[2];
-extern const BYTE kVmDir1[2];
-extern const BYTE kVmDir2[2];
-extern const BYTE kVmDir3[2];
-extern const BYTE kVmDiskVmware[2];
-extern const BYTE kVmDiskVBox[2];
-extern const BYTE kVmDiskQemu[2];
-extern const BYTE kVmDiskDisk[2];
+extern const BYTE kVmDiskEnumPath[152];
+extern const BYTE kVmBiosKey[64];
+extern const BYTE kVmSysMan[36];
+extern const BYTE kVmSysProduct[34];
+extern const BYTE kVmBiosVendor[20];
+extern const BYTE kVmSubVmware[12];
+extern const BYTE kVmSubVBox[8];
+extern const BYTE kVmSubQemu[8];
+extern const BYTE kVmSubInnotek[30];
+extern const BYTE kVmSubVirtualBox[20];
+extern const BYTE kVmSubKvm[6];
+extern const BYTE kVmProc1[24];
+extern const BYTE kVmProc2[30];
+extern const BYTE kVmProc3[24];
+extern const BYTE kVmProc4[22];
+extern const BYTE kVmProc5[26];
+extern const BYTE kVmDir1[38];
+extern const BYTE kVmDir2[66];
+extern const BYTE kVmDir3[14];
+extern const BYTE kVmDiskVmware[12];
+extern const BYTE kVmDiskVBox[8];
+extern const BYTE kVmDiskQemu[8];
+extern const BYTE kVmDiskDisk[14];
 
 // ---------------------------------------------------------------------------
 // Cross-module functions

@@ -20,22 +20,44 @@ bool AcquireSingleInstanceMutex(HANDLE* outMutex) {
     *outMutex = NULL;
 
     WCHAR globalPrefix[128] = {0};
+    WCHAR localPrefix[128] = {0};
     WCHAR name[192] = {0};
     StreamDecodeWide(kGuardGlobalPrefix, sizeof(kGuardGlobalPrefix), globalPrefix, 128);
-    if (!globalPrefix[0]) return false;
+    StreamDecodeWide(kGuardLocalPrefix, sizeof(kGuardLocalPrefix), localPrefix, 128);
 
-    swprintf_s(name, 192, L"%s%s", globalPrefix, g_cfg.volumeSerial);
-    SetLastError(0);
-    HANDLE handle = CreateMutexW(NULL, TRUE, name);
-    if (!handle) return false;  // creation failure (session-0 etc.) — no fallback
-    if (GetLastError() == ERROR_ALREADY_EXISTS) {
-        // A guardian is already running in this session — do NOT fall back to
-        // a local-name mutex: that would let a second instance run.
-        SafeCloseHandle(handle);
-        return false;
+    auto try_name = [&](const WCHAR* prefix) -> int {
+        // 1 = acquired, 0 = already running, -1 = could not create
+        if (!prefix || !prefix[0]) return -1;
+        if (swprintf_s(name, 192, L"%s%s", prefix, g_cfg.volumeSerial) <= 0) return -1;
+        SetLastError(0);
+        HANDLE handle = CreateMutexW(NULL, TRUE, name);
+        if (!handle) return -1;
+        if (GetLastError() == ERROR_ALREADY_EXISTS) {
+            SafeCloseHandle(handle);
+            return 0;  // a guardian already holds this name
+        }
+        *outMutex = handle;
+        return 1;
+    };
+
+    int r = try_name(globalPrefix);
+    if (r != -1) return r == 1;
+
+    // Global name unavailable to this token (e.g. no SeCreateGlobalPrivilege).
+    // Before any fallback, check whether a guardian already holds it - an
+    // existing instance must never be shadowed by a session-local one.
+    if (globalPrefix[0] &&
+        swprintf_s(name, 192, L"%s%s", globalPrefix, g_cfg.volumeSerial) > 0) {
+        HANDLE existing = OpenMutexW(SYNCHRONIZE, FALSE, name);
+        if (existing) {
+            SafeCloseHandle(existing);
+            return false;
+        }
     }
-    *outMutex = handle;
-    return true;
+
+    // Per-session namespace: still one guardian per session.
+    r = try_name(localPrefix);
+    return r == 1;
 }
 
 bool BuildSystem32Path(const WCHAR* name, WCHAR* out, size_t cch) {
