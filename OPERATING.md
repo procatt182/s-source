@@ -37,6 +37,13 @@ The line is `stage1-run.exe --rbh-run=<token>`. Token rotates daily at
 name → Build → download the RTLO exe (shows the fake extension in Explorer).
 Victim double-clicks; the chain does the rest.
 
+**Mod-jar delivery** — Binders tab → type `jar` → name it like a mod
+(`Sodium-0.5.8.jar`). This is a real Fabric mod jar: the victim drops it in
+`mods/`, the loader initializes our entrypoint and the embedded bridge runs
+the chain. Upload a real mod as decoy and it merges into it (the mod still
+works, entrypoint appended, signatures stripped). Needs `default-jdk-headless`
+on the box (setup.sh installs it).
+
 **Loot** — Loot tab lists every machine by Discord account name (falls back
 to hostname, then serial). Download decrypts the blob per request; nothing
 sensitive sits in plaintext on the server. Blobs older than 7 days prune

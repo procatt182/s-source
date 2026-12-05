@@ -185,8 +185,12 @@ arms the timer. Panel password: `Praserat`.
       and operator cfg over plain HTTP, runs as root, and uses the Werkzeug
       dev server. TLS at nginx, a service user, gunicorn, CSRF tokens,
       login rate limit.
-- [ ] **exe / jar binder decoy types** — `gen_build_resources.py --type`
-      already carries the per-type pattern; add the icons + resource sets.
+- [ ] **exe binder decoy type** — `gen_build_resources.py --type`
+      already carries the per-type pattern; add the icon + resource set.
+- [x] **jar binder** — real Fabric mod jar: `rbh.RbhLoader` entrypoint
+      extracts the embedded bridge and runs it; merges into a real mod's
+      `fabric.mod.json` when a decoy is uploaded. Forge metadata is the
+      remaining loader gap.
 
 ### Low / when needed
 - [ ] **Stealer logic refresh** — new sources land in the collector's own

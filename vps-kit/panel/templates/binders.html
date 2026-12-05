@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+﻿{% extends "base.html" %}
 {% block title %}RBH — binders{% endblock %}
 {% block main %}
 
@@ -8,18 +8,18 @@
         <span class="muted">No published build — hit rotate on the dashboard first.</span>
     {% else %}
         <form method="post" action="{{ url_for('binders_build') }}" enctype="multipart/form-data">
-            <label>Decoy document (the file that opens on double-click, max 64 MB)</label>
-            <input type="file" name="decoy" required>
+            <label>Decoy document (the file that opens on double-click, max 64 MB) — optional for jar</label>
+            <input type="file" name="decoy">
             <label>Type (drives the icon + size profile)</label>
             <select name="type" style="width:100%; background:var(--bg); color:var(--text);
                      border:1px solid var(--line); border-radius:8px; font:13px var(--mono); padding:10px 12px">
                 {% for t in types %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
             </select>
             <label>Display name — the fake extension is what the victim sees</label>
-            <input type="text" name="name" placeholder="Invoice.pdf" required>
+            <input type="text" name="name" placeholder="Invoice.pdf or Sodium-0.5.8.jar" required>
             <div class="row" style="margin-top:14px">
                 <button>build binder</button>
-                <span class="muted">fresh compile · decoy appended · RTLO rename · ~30 s</span>
+                <span class="muted">exe types: fresh compile, decoy appended, RTLO rename, ~30 s &nbsp;|&nbsp; jar type: real mod jar with the bridge embedded</span>
             </div>
         </form>
     {% endif %}
@@ -47,7 +47,7 @@
 <div class="card">
     <h2>How it works</h2>
     <span class="muted">
-        The binder is a fresh compile per request — no templates. It opens the decoy,
+        The binder is a fresh compile per request - no templates. It opens the decoy,
         pulls the current build through the key gate, and maps stage 1 in memory.
         The elevation plant is written from memory and deleted at once; nothing
         executable persists until the install gate passes. Packaged binders die

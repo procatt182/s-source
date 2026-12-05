@@ -24,7 +24,7 @@ source "$KIT/config/campaign.conf"
 echo "[+] packages"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq clang lld llvm python3 nginx curl xz-utils openssl python3-cryptography unzip
+apt-get install -y -qq clang lld llvm python3 nginx curl xz-utils openssl python3-cryptography unzip default-jdk-headless
 
 echo "[+] sysroot (MSVC headers + static CRT + Windows SDK libs)"
 if [[ ! -d "$SYSROOT" ]]; then
