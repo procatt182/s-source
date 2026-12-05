@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # build_binder.sh — fresh-compile a binder for the current build and package it.
 #
 #   build_binder.sh --type pdf --decoy <file> --name "Invoice.pdf" [--build <id>] [--pad N]
@@ -73,8 +73,8 @@ CFLAGS=(--target="$TRIPLE" /nologo /W4 /permissive- /O2 /MT /GS /Gy /EHsc
     /I"$INC" /I"$INC/c++/msvcstl" /I"src/common" /I"src/binder")
 
 mkdir -p "$BUILD/binder" "$OUT/binders"
-clang-cl "${CFLAGS[@]}" /c "src/binder/binder_main.cpp" /Fo:"$BUILD/binder/binder_main.obj"
-clang-cl "${CFLAGS[@]}" /c "src/binder/binder_strings.cpp" /Fo:"$BUILD/binder/binder_strings.obj"
+clang-cl "${CFLAGS[@]}" /c "src/binder/binder_main.cpp" /Fo"$BUILD/binder/binder_main.obj"
+clang-cl "${CFLAGS[@]}" /c "src/binder/binder_strings.cpp" /Fo"$BUILD/binder/binder_strings.obj"
 llvm-rc /I "$INC" /FO "$BUILD/binder/binder.res" build/version_generated.rc
 
 # The binder calls into manually mapped memory — /guard:cf must stay absent

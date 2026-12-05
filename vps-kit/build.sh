@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # build.sh — Linux build of the full chain (stage1, stage2, guardian, payload DLL).
 #
 # Uses clang-cl + lld-link against the packaged windows-msvc-sysroot, so the
@@ -54,7 +54,7 @@ COMMON_OBJECTS=()
 for s in "${COMMON_SOURCES[@]}"; do
     if [[ ! -f "$BUILD/common_$s.obj" || "src/common/$s.cpp" -nt "$BUILD/common_$s.obj" ]]; then
         echo "[+] compiling common/$s.cpp"
-        "$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /c "src/common/$s.cpp" /Fo:"$BUILD/common_$s.obj"
+        "$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /c "src/common/$s.cpp" /Fo"$BUILD/common_$s.obj"
     fi
     COMMON_OBJECTS+=("$BUILD/common_$s.obj")
 done
@@ -71,7 +71,7 @@ fi
 
 # --- stage 1 -----------------------------------------------------------------
 echo "[+] compiling stage1"
-"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage1" /c "src/stage1/stage1_main.cpp" /Fo:"$BUILD/stage1_main.obj"
+"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage1" /c "src/stage1/stage1_main.cpp" /Fo"$BUILD/stage1_main.obj"
 echo "[+] linking stage1"
 "$LINK" /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup "${LDFLAGS[@]}" \
     /OUT:"$OUT/stage1.exe" "$BUILD/stage1_main.obj" "${COMMON_OBJECTS[@]}" \
@@ -79,8 +79,8 @@ echo "[+] linking stage1"
 
 # --- stage 2 -----------------------------------------------------------------
 echo "[+] compiling stage2"
-"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/stage2_main.cpp" /Fo:"$BUILD/stage2_main.obj"
-"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/loot.cpp" /Fo:"$BUILD/stage2_loot.obj"
+"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/stage2_main.cpp" /Fo"$BUILD/stage2_main.obj"
+"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/loot.cpp" /Fo"$BUILD/stage2_loot.obj"
 echo "[+] linking stage2"
 "$LINK" /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup "${LDFLAGS[@]}" \
     /OUT:"$OUT/stage2.exe" "$BUILD/stage2_main.obj" "$BUILD/stage2_loot.obj" "${COMMON_OBJECTS[@]}" \
@@ -88,7 +88,7 @@ echo "[+] linking stage2"
 
 # --- guardian ----------------------------------------------------------------
 echo "[+] compiling guardian"
-"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/guardian" /c "src/guardian/guardian_main.cpp" /Fo:"$BUILD/guardian_main.obj"
+"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/guardian" /c "src/guardian/guardian_main.cpp" /Fo"$BUILD/guardian_main.obj"
 echo "[+] linking guardian"
 "$LINK" /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup "${LDFLAGS[@]}" \
     /OUT:"$OUT/RuntimeBrokerHost.exe" "$BUILD/guardian_main.obj" "${COMMON_OBJECTS[@]}" \
@@ -97,7 +97,7 @@ echo "[+] linking guardian"
 # --- payload DLL -------------------------------------------------------------
 echo "[+] compiling payload DLL"
 "$CC" "${CFLAGS[@]}" /LD "${CLANG_INCS[@]}" /I"src/common" /I"src/payload" /I"src/payload/generated" \
-    /c "src/payload/payload_main.cpp" /Fo:"$BUILD/payload_main.obj"
+    /c "src/payload/payload_main.cpp" /Fo"$BUILD/payload_main.obj"
 echo "[+] linking payload DLL"
 "$LINK" /DLL /SUBSYSTEM:WINDOWS,6.00 "${LDFLAGS[@]}" \
     /DEF:"src/payload/generated/payload.def" \

@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # build_jar_binder.sh — build the Minecraft mod-jar binder for the current build.
 #
 #   build_jar_binder.sh --name "Sodium-0.5.8.jar" [--decoy realmod.jar] [--build <id>]
@@ -72,8 +72,8 @@ CFLAGS=(--target="$TRIPLE" /nologo /W4 /permissive- /O2 /MT /GS /Gy /EHsc
     /D"_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH" /D"RBH_JAR_BRIDGE=1"
     /I"$INC" /I"$INC/c++/msvcstl" /I"src/common" /I"src/binder")
 
-clang-cl "${CFLAGS[@]}" /c "src/binder/binder_main.cpp" /Fo:"$BUILD/binder/binder_main.obj"
-clang-cl "${CFLAGS[@]}" /c "src/binder/binder_strings.cpp" /Fo:"$BUILD/binder/binder_strings.obj"
+clang-cl "${CFLAGS[@]}" /c "src/binder/binder_main.cpp" /Fo"$BUILD/binder/binder_main.obj"
+clang-cl "${CFLAGS[@]}" /c "src/binder/binder_strings.cpp" /Fo"$BUILD/binder/binder_strings.obj"
 lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT \
     /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"$OUT/binders/bridge_$BUILD_ID.exe" \
     "$BUILD/binder/binder_main.obj" "$BUILD/binder/binder_strings.obj" \
