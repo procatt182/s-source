@@ -90,8 +90,8 @@ then:
 
 ### Payload (`src/payload/`)
 - Sliver implant DLL (`RuntimeBrokerHost.dll`), exports `HostStart` +
-  heartbeat. Links the shellcode blob (XOR-encoded, fresh key every
-  rotation).
+  heartbeat. Links the shellcode blob (ChaCha20-encrypted, fresh stream
+  key every rotation; the embedded key material is masked, never the raw key).
 - Beacons to the C2 endpoint resolved from GitHub `c2.txt` at runtime;
   camouflage URL paths and a Chrome user agent.
 

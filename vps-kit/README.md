@@ -38,7 +38,7 @@ kit, `sudo bash setup.sh`, edit two lines on GitHub. Everything else is automati
 
 - Fresh build ID (`rbh-YYYYMMDD-HHMM`) in its own dir under `/srv/payload/`
 - New daily launch token (14 hex chars, fits the baked slot)
-- New payload XOR key — `shellcode.bin` re-encrypted into a fresh blob object
+- New payload stream key - `shellcode.bin` re-encrypted into a fresh blob object (ChaCha20, masked key material)
 - Re-compiled chain (fresh compiler bytes, timestamps, PDB paths)
 - The loot collector rides every build (`loot=` manifest line)
 - Atomic manifest swap, 48h build prune, 7d loot prune
