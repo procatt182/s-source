@@ -1,24 +1,30 @@
 {% extends "base.html" %}
-{% block title %}RBH — dashboard{% endblock %}
+{% block title %}RBH - dashboard{% endblock %}
 {% block main %}
 
-<div class="grid2">
+<div class="grid">
     <div class="card">
-        <h2>Campaign</h2>
+        <h2>Campaign
+            {% if m.get('build') %}<span class="badge accent">{{ m.get('build') }}</span>{% endif %}
+        </h2>
         <div class="kv">
-            <span class="k">build</span><span class="v">{{ m.get('build', '—') }}</span>
-            <span class="k">launch token</span>
-            <span class="v row">
-                {{ launch or '—' }}
-                {% if launch %}<button class="copy" onclick="copy('{{ launch }}', this)">copy</button>{% endif %}
-            </span>
             <span class="k">pull url</span>
-            <span class="v row">{{ c.get('BASE_URL', '—') }}
-                <button class="copy" onclick="copy('{{ c.get('BASE_URL','') }}', this)">copy</button></span>
+            <span class="v">{{ c.get('BASE_URL', '') }}
+                <button class="ghost small" data-copy="{{ c.get('BASE_URL', '') }}">copy</button></span>
             <span class="k">pull key</span>
-            <span class="v row">{{ c.get('KEY', '—') }}
-                <button class="copy" onclick="copy('{{ c.get('KEY','') }}', this)">copy</button></span>
+            <span class="v"><span class="secret">{{ c.get('KEY', '') }}</span>
+                <button class="ghost small" data-copy="{{ c.get('KEY', '') }}">copy</button></span>
+            <span class="k">daily token</span>
+            <span class="v">{{ launch or 'none' }}
+                {% if launch %}<button class="ghost small" data-copy="{{ launch }}">copy</button>{% endif %}</span>
         </div>
+        {% if one_liner %}
+        <h3 style="margin-top:16px">One-liner</h3>
+        <pre style="max-height:none">{{ one_liner }}</pre>
+        <div class="row">
+            <button class="small" data-copy="{{ one_liner }}">copy one-liner</button>
+        </div>
+        {% endif %}
     </div>
 
     <div class="card">
@@ -26,67 +32,71 @@
         <div class="kv">
             {% for name, state in services.items() %}
             <span class="k">{{ name }}</span>
-            <span class="v"><span class="pill {{ 'ok' if state == 'active' else ('warn' if state == 'activating' else 'bad') }}">{{ state }}</span></span>
+            <span class="v"><span class="badge {{ 'ok' if state in ('active',) else 'bad' }}"><span class="dot"></span>{{ state }}</span></span>
             {% endfor %}
         </div>
-        <div style="margin-top:14px">
-            <span class="muted">operator cfg:</span>
-            <a class="btn ghost small" href="{{ url_for('opcfg') }}">download</a>
+        <h2 style="margin-top:18px">Actions</h2>
+        <form method="post" action="{{ url_for('rotate') }}" data-once>
+            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <button>rotate now</button>
+            <span class="muted" style="font-size:12px">rebuild + publish + prune, a couple of minutes</span>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <h2>Settings <span class="muted" style="font-size:12px; text-transform:none">applies on the next rotate</span></h2>
+    <form method="post" action="{{ url_for('settings') }}" class="stacked" data-once>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="grid">
+            <div>
+                <label for="base_url">base url</label>
+                <input id="base_url" type="text" name="base_url" placeholder="{{ c.get('BASE_URL', 'http://host:10013') }}">
+            </div>
+            <div>
+                <label for="key">pull key</label>
+                <input id="key" type="text" name="key" placeholder="(unchanged)">
+            </div>
+            <div>
+                <label for="pwd">panel password</label>
+                <input id="pwd" type="password" name="panel_password" placeholder="(unchanged)">
+            </div>
         </div>
-    </div>
+        <div class="row"><button>save</button></div>
+    </form>
 </div>
 
-<div class="card">
-    <h2>One-liner (daily token)</h2>
-    <pre>{{ one_liner }}</pre>
-    <div class="row" style="margin-top:10px">
-        <button class="copy" onclick="copy(document.getElementById('ol').textContent.trim(), this)">copy one-liner</button>
-        <span class="muted">curl → %TEMP% → run with the daily token</span>
-    </div>
-    <span id="ol" style="display:none">{{ one_liner }}</span>
-</div>
-
-<div class="grid2">
+<div class="grid">
     <div class="card">
-        <h2>GitHub values (live)</h2>
+        <h2>Manifest</h2>
+        {% if m %}
+        <div class="kv">
+            {% for k, v in m.items() %}
+            <span class="k">{{ k }}</span><span class="v">{{ v }}</span>
+            {% endfor %}
+        </div>
+        {% else %}<div class="empty">no manifest published</div>{% endif %}
+    </div>
+
+    <div class="card">
+        <h2>GitHub values</h2>
         {% if github.error %}
-            <span class="muted">unreachable — {{ github.error }}</span>
+        <div class="muted">{{ github.error }}</div>
         {% else %}
-            <div class="kv">
-                <span class="k">vps.txt</span>
-                <span class="v">base={{ github.vps.get('base','—') }} · key={{ github.vps.get('key','—') }}</span>
-                <span class="k">c2.txt</span>
-                <span class="v">{{ github.c2.get('c2', github.c2.get('endpoint', '—')) }}</span>
-            </div>
+        <div class="kv">
+            {% for tag, vals in (('vps', github.vps), ('c2', github.c2)) %}
+                {% for k, v in vals.items() %}
+                <span class="k">{{ tag }}.{{ k }}</span><span class="v">{{ v }}</span>
+                {% endfor %}
+            {% endfor %}
+        </div>
         {% endif %}
-        <form method="post" action="{{ url_for('settings') }}" style="margin-top:16px">
-            <label>base url (baked fallback)</label>
-            <input type="text" name="base_url" value="{{ c.get('BASE_URL','') }}">
-            <label>pull key (baked fallback)</label>
-            <input type="text" name="key" value="{{ c.get('KEY','') }}">
-            <label>panel password (leave blank to keep)</label>
-            <input type="password" name="panel_password" placeholder="••••••••">
-            <div class="row" style="margin-top:14px">
-                <button>save values</button>
-                <span class="muted">applies on the next rotate</span>
-            </div>
-        </form>
-    </div>
-
-    <div class="card">
-        <h2>Rotate / rebuild</h2>
-        <form method="post" action="{{ url_for('rotate') }}">
-            <button {% if not m %}{% endif %}>rotate now — new build, token, keys</button>
-        </form>
-        <span class="muted">full cycle: values → blob re-key → clang-cl build → publish → manifest. takes a couple of minutes.</span>
-        <h2 style="margin-top:18px">Last rotation</h2>
-        <pre style="max-height:260px">{{ last_log if last_log else 'no rotation yet' }}</pre>
     </div>
 </div>
 
 <div class="card">
-    <h2>Manifest</h2>
-    <pre>{{ m.get('build','') and (m.get('build','') ~ '\nlaunch=' ~ launch ~ '\nstage1=' ~ m.get('stage1','') ~ '\nstage2=' ~ m.get('stage2','') ~ '\nhost=' ~ m.get('host','') ~ '\ndll=' ~ m.get('dll','')) or 'no manifest yet' }}</pre>
+    <h2>Last rotate log</h2>
+    {% if last_log %}<pre>{{ last_log }}</pre>{% else %}<div class="empty">no log yet</div>{% endif %}
 </div>
 
 {% endblock %}

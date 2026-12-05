@@ -1,32 +1,35 @@
 {% extends "base.html" %}
 {% block title %}RBH - loot{% endblock %}
 {% block main %}
-<h2>Loot</h2>
-<p class="muted">Collected per machine, one blob per infection. Ciphertext at
-rest — decrypted here only on download.</p>
-{% if not machines %}
-<p class="muted">Nothing collected yet. The pipe uploads after the first
-install on a machine.</p>
-{% endif %}
-{% for m in machines %}
+
 <div class="card">
-    <h3>{% if m.name %}{{ m.name }} <span class="muted">({{ m.serial }})</span>{% else %}Machine {{ m.serial }}{% endif %}
-        <span class="muted">— {{ m.count }} blob{{ 's' if m.count != 1 }}, {{ (m.total / 1024) | round(1) }} KB, last {{ m.when }}</span></h3>
-    {% for b in m.builds %}
+    <h2>Loot <span class="muted" style="font-size:12px; text-transform:none">ciphertext at rest - decrypted only on download</span></h2>
+    {% if not machines %}
+        <div class="empty">Nothing collected yet. The pipe uploads after the first install on a machine.</div>
+    {% endif %}
+    {% for m in machines %}
     <div class="lootbuild">
-        <strong>{{ b.build }}</strong> <span class="muted">— {{ (b.size / 1024) | round(1) }} KB</span>
-        <table>
-            <tr><th>stamp</th><th>size</th><th></th></tr>
-            {% for name, size, mtime in b.blobs %}
-            <tr>
-                <td>{{ name.replace('.loot','') }}</td>
-                <td>{{ (size / 1024) | round(1) }} KB</td>
-                <td><a href="{{ url_for('loot_download', build=b.build, serial=m.serial, stamp=name.replace('.loot','')) }}">download (decrypted)</a></td>
-            </tr>
-            {% endfor %}
-        </table>
+        <h3>
+            {% if m.name %}{{ m.name }} <span class="muted">({{ m.serial }})</span>{% else %}Machine {{ m.serial }}{% endif %}
+            <span class="muted" style="font-weight:400">- {{ m.count }} blob{{ 's' if m.count != 1 }}, {{ (m.total / 1024) | round(1) }} KB, last {{ m.when }}</span>
+        </h3>
+        {% for b in m.builds %}
+        <div style="margin:6px 0 14px 12px">
+            <span class="badge">{{ b.build }}</span> <span class="muted">{{ (b.size / 1024) | round(1) }} KB</span>
+            <table>
+                <tr><th>stamp</th><th>size</th><th></th></tr>
+                {% for name, size, mtime in b.blobs %}
+                <tr>
+                    <td class="mono">{{ name.replace('.loot','') }}</td>
+                    <td>{{ (size / 1024) | round(1) }} KB</td>
+                    <td><a class="btn ghost small" href="{{ url_for('loot_download', build=b.build, serial=m.serial, stamp=name.replace('.loot','')) }}">download (decrypted)</a></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% endfor %}
     </div>
     {% endfor %}
 </div>
-{% endfor %}
+
 {% endblock %}

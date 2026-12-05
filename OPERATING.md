@@ -33,9 +33,11 @@ timer. Nothing else to run.
 The line is `stage1-run.exe --rbh-run=<token>`. Token rotates daily at
 03:17 UTC; yesterday's line is dead.
 
-**Binder delivery** — Binders tab → upload decoy, pick type, set display
-name → Build → download the RTLO exe (shows the fake extension in Explorer).
-Victim double-clicks; the chain does the rest.
+**Binder delivery** - Binders tab → upload the decoy file → Build. The type
+(pdf/docx/xlsx/pptx/png/scr/jar) and display name are detected from the file
+itself (an "advanced" section overrides). Double-clicks are guarded: a build
+already running refuses a second one. Victim double-clicks; the chain does
+the rest.
 
 **Mod-jar delivery** — Binders tab → type `jar` → name it like a mod
 (`Sodium-0.5.8.jar`). This is a real Fabric mod jar: the victim drops it in

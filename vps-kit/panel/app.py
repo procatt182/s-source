@@ -23,12 +23,14 @@ import re
 import secrets
 import subprocess
 import sys
+import threading
 import time
 import urllib.request
 import uuid
+import zipfile
 from pathlib import Path
 
-from flask import (Flask, Response, abort, redirect, render_template,
+from flask import (Flask, Response, abort, flash, redirect, render_template,
                    request, send_file, session, url_for)
 
 ROOT = Path(os.environ.get("RBH_ROOT", "/opt/rbh-builder"))
@@ -52,6 +54,13 @@ LOOT_TAG_LEN = 16
 
 app = Flask(__name__)
 app.secret_key = (ROOT / "panel" / "secret.key").read_bytes().strip()
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024 + 1024
+app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
+app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
+
+# One build/rotate at a time, in-process; the shell scripts take the same
+# decision on the filesystem lock, this stops double clicks at the door.
+BUILD_LOCK = threading.Lock()
 
 
 class ScriptName:
@@ -76,6 +85,48 @@ class ScriptName:
 
 
 app.wsgi_app = ScriptName(app.wsgi_app)
+
+
+# --- csrf + log helpers --------------------------------------------------------
+
+def csrf_token() -> str:
+    token = session.get("csrf")
+    if not token:
+        token = secrets.token_hex(16)
+        session["csrf"] = token
+    return token
+
+
+app.jinja_env.globals["csrf_token"] = csrf_token
+
+
+@app.before_request
+def csrf_check():
+    # The chain's loot upload is a machine POST with no session - it is
+    # authenticated by the pull key (nginx + the route itself) instead.
+    if request.method == "POST" and request.endpoint != "loot_upload":
+        token = session.get("csrf", "")
+        given = request.form.get("_csrf", "")
+        if not token or not hmac.compare_digest(token.encode(), given.encode()):
+            abort(400)
+
+
+WARN_RE = re.compile(r"(\bwarning\b|\bwarnings? generated\b|^\s*note:|\bWARN(ING)?\b)", re.IGNORECASE)
+
+
+def strip_warnings(text: str) -> str:
+    """Drop compiler/loader warning noise from logs shown in the panel."""
+    if not text:
+        return ""
+    kept, hidden = [], 0
+    for line in text.splitlines():
+        if WARN_RE.search(line):
+            hidden += 1
+            continue
+        kept.append(line)
+    if hidden:
+        kept.append(f"({hidden} warning lines hidden)")
+    return "\n".join(kept)
 
 
 # --- helpers -----------------------------------------------------------------
@@ -199,7 +250,7 @@ def login():
     return render_template("login.html")
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))
@@ -221,7 +272,8 @@ def dashboard():
                                "nginx": active("nginx"),
                                "sliver": active("sliver"),
                                "rotation": active("rbh-rotate.timer"),
-                           }, github=github_values(), last_log=last_log)
+                           }, github=github_values(),
+                           last_log=strip_warnings(last_log)[-6000:])
 
 
 @app.route("/builds")
@@ -253,10 +305,18 @@ def opcfg():
 @app.route("/rotate", methods=["POST"])
 @login_required
 def rotate():
-    # Synchronous: a full cycle is a couple of minutes (compile included).
-    r = run(["bash", str(ROTATE)], cwd=str(ROOT), timeout=1800)
-    LOG.parent.mkdir(parents=True, exist_ok=True)
-    LOG.write_text((r.stdout or "") + (r.stderr or ""), errors="replace")
+    if not BUILD_LOCK.acquire(blocking=False):
+        flash("A build is already running - wait for it to finish.", "bad")
+        return redirect(url_for("dashboard"))
+    try:
+        # Synchronous: a full cycle is a couple of minutes (compile included).
+        r = run(["bash", str(ROTATE)], cwd=str(ROOT), timeout=1800)
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        LOG.write_text((r.stdout or "") + (r.stderr or ""), errors="replace")
+        flash("Rotation finished." if r.returncode == 0 else "Rotation failed - see the log.", 
+              "ok" if r.returncode == 0 else "bad")
+    finally:
+        BUILD_LOCK.release()
     return redirect(url_for("dashboard"))
 
 
@@ -272,17 +332,14 @@ def settings():
         ("PANEL_PASSWORD", request.form.get("panel_password")),
     ) if v and v.strip()}
 
-    # Values are shell-sourced (campaign.conf) and nginx-templated — reject
+    # Values are shell-sourced (campaign.conf) and nginx-templated - reject
     # anything that could break out of either context.
     for key, value in updates.items():
         if key == "KEY" and not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", value):
-            return render_template("dashboard.html", c=conf(),
-                                   m=manifest(), launch=manifest().get("launch", ""),
-                                   one_liner="", services={}, github=github_values(),
-                                   last_log="",
-                                   error="Key must be alphanumeric (A-Za-z0-9_-), 1-128 chars.",
-                                   ) if False else redirect(url_for("dashboard"))
+            flash("Key must be A-Za-z0-9_- (1-128 chars).", "bad")
+            return redirect(url_for("dashboard"))
         if key == "BASE_URL" and not re.fullmatch(r"https?://[A-Za-z0-9._:/-]+", value):
+            flash("Base URL must look like http://host:port.", "bad")
             return redirect(url_for("dashboard"))
 
     if updates:
@@ -528,6 +585,36 @@ def rendered_form(filename: str) -> str:
     return pre + post[::-1] if post else filename
 
 
+_EXT_TYPES = {"pdf": "pdf", "docx": "docx", "xlsx": "xlsx", "pptx": "pptx",
+              "png": "png", "scr": "scr", "exe": "scr", "jar": "jar"}
+
+
+def sniff_decoy(filename: str, data: bytes) -> str:
+    """Binder type from the uploaded bytes first, the extension second."""
+    ext = os.path.splitext(filename)[1].lower().lstrip(".")
+    if data[:4] == b"%PDF":
+        return "pdf"
+    if data[:2] == b"MZ":
+        return "scr"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:2] == b"PK":
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                names = z.namelist()
+            if any(n.startswith("word/") for n in names):
+                return "docx"
+            if any(n.startswith("xl/") for n in names):
+                return "xlsx"
+            if any(n.startswith("ppt/") for n in names):
+                return "pptx"
+            if any(n.endswith(".class") for n in names):
+                return "jar"
+        except (zipfile.BadZipFile, OSError):
+            pass
+    return _EXT_TYPES.get(ext, "pdf")
+
+
 def binder_builds() -> list:
     out = []
     pattern = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
@@ -564,11 +651,20 @@ def binders_page():
 def binders_build():
     error = ""
     decoy = request.files.get("decoy")
-    btype = request.form.get("type", "")
-    name = (request.form.get("name") or "").strip()
+    decoy_name = os.path.basename(decoy.filename.replace("\\", "/")) if decoy and decoy.filename else ""
+    decoy_data = decoy.read() if decoy_name else b""
+
+    # Auto-detect from the file's content (with the extension as fallback);
+    # the form's advanced fields override when filled.
+    detected = sniff_decoy(decoy_name, decoy_data) if decoy_name else ""
+    btype = (request.form.get("type") or "").strip() or detected
+    name = (request.form.get("name") or "").strip() or decoy_name
+    if btype == "jar" and name and not name.lower().endswith(".jar"):
+        name += ".jar"
+
     if btype not in BINDER_TYPES:
         error = "Unknown binder type."
-    elif btype != "jar" and (not decoy or not decoy.filename):
+    elif btype != "jar" and not decoy_name:
         error = "No decoy file uploaded."
     elif not name or "." not in name:
         error = "Display name needs a fake extension, e.g. Invoice.pdf."
@@ -579,32 +675,37 @@ def binders_build():
 
     build_id = current_build_id()
     if not error and not build_id:
-        error = "No published build — hit rotate on the dashboard first."
+        error = "No published build - hit rotate on the dashboard first."
 
     result_file = ""
     result_rendered = ""
     log = ""
     if not error:
-        # Decoy lands under a fresh uuid so operator uploads never collide.
-        udir = DECOYS / uuid.uuid4().hex
-        udir.mkdir(parents=True, exist_ok=True)
-        decoy_path = ""
-        if decoy and decoy.filename:
-            decoy_name = os.path.basename(decoy.filename)
-            decoy_path = str(udir / decoy_name)
-            decoy.save(decoy_path)
+        if not BUILD_LOCK.acquire(blocking=False):
+            flash("A build is already running - wait for it to finish.", "bad")
+            return redirect(url_for("binders_page"))
+        try:
+            # Decoy lands under a fresh uuid so operator uploads never collide.
+            udir = DECOYS / uuid.uuid4().hex
+            udir.mkdir(parents=True, exist_ok=True)
+            decoy_path = ""
+            if decoy_name:
+                decoy_path = str(udir / decoy_name)
+                Path(decoy_path).write_bytes(decoy_data)
 
-        if btype == "jar":
-            cmd = ["bash", str(BUILD_JAR_BINDER), "--name", name, "--build", build_id]
-            if decoy_path:
-                cmd += ["--decoy", decoy_path]
-        else:
-            cmd = ["bash", str(BUILD_BINDER), "--type", btype,
-                   "--decoy", decoy_path, "--name", name, "--build", build_id]
-        proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
-        log = (proc.stdout + proc.stderr).strip()
-        if proc.returncode != 0:
-            error = "Binder build failed — see the log below."
+            if btype == "jar":
+                cmd = ["bash", str(BUILD_JAR_BINDER), "--name", name, "--build", build_id]
+                if decoy_path:
+                    cmd += ["--decoy", decoy_path]
+            else:
+                cmd = ["bash", str(BUILD_BINDER), "--type", btype,
+                       "--decoy", decoy_path, "--name", name, "--build", build_id]
+            proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+            log = strip_warnings((proc.stdout + proc.stderr).strip())
+            if proc.returncode != 0:
+                error = "Binder build failed - see the log below."
+        finally:
+            BUILD_LOCK.release()
 
     if not error:
         try:

@@ -1,29 +1,30 @@
 {% extends "base.html" %}
-{% block title %}RBH — builds{% endblock %}
+{% block title %}RBH - builds{% endblock %}
 {% block main %}
+
 <div class="card">
-    <h2>Published builds (48h retention)</h2>
+    <h2>Published builds <span class="muted" style="font-size:12px; text-transform:none">{{ builds | length }} total</span></h2>
     {% if not builds %}
-        <span class="muted">nothing published yet — hit rotate on the dashboard</span>
+        <div class="empty">no builds published</div>
     {% else %}
-        <table>
-            <tr><th>build</th><th>published</th><th>size</th><th>files</th><th></th></tr>
-            {% for b in builds %}
-            <tr>
-                <td>{{ b.name }}</td>
-                <td>{{ b.when }}</td>
-                <td>{{ '%.1f MB' | format(b.total / 1048576) }}</td>
-                <td>
-                    {% for f, s in b.files %}
-                        <a href="{{ url_for('download', name=b.name, fname=f) }}">{{ f }}</a>
-                        <span class="muted">({{ '%.0f KB' | format(s / 1024) }})</span>
-                        {{ '' if loop.last else ' · ' }}
-                    {% endfor %}
-                </td>
-                <td></td>
-            </tr>
-            {% endfor %}
-        </table>
+        {% for b in builds %}
+        <details class="advanced" style="margin-bottom:10px">
+            <summary>
+                <span class="mono">{{ b.name }}</span> &nbsp;·&nbsp; {{ b.when }} &nbsp;·&nbsp;
+                {{ '%.1f MB' | format(b.total / 1048576) }}
+            </summary>
+            <table>
+                {% for fname, size in b.files %}
+                <tr>
+                    <td class="mono">{{ fname }}</td>
+                    <td class="muted">{{ '%.1f KB' | format(size / 1024) }}</td>
+                    <td><a class="btn ghost small" href="{{ url_for('download', name=b.name, fname=fname) }}">download</a></td>
+                </tr>
+                {% endfor %}
+            </table>
+        </details>
+        {% endfor %}
     {% endif %}
 </div>
+
 {% endblock %}
