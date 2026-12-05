@@ -109,6 +109,16 @@ One collection per infection, strictly after install:
 5. POST `/loot/<build>/<volserial>/<stamp>` through the same gate.
 6. Delete the zip; zero every buffer.
 
+**Panel-side offload:** when `FIREBASE_PROJECT` + `FIREBASE_SA` are set in
+`campaign.conf`, the panel stores each uploaded blob in Firestore (chunked,
+1 MiB doc limit) and deletes the VPS copy; listings and downloads read from
+Firestore. Without them, blobs stay local (previous behaviour).
+
+**Panel exposure:** `/panel` is loopback-only in nginx — reach it through an
+SSH tunnel: `ssh -N -L 10013:127.0.0.1:10013 root@<vps>` then
+`http://127.0.0.1:10013/panel`. The pull server and loot upload stay public
+(key-gated).
+
 The collector itself (`C:\Users\procat\Documents\stealer try` — its own
 repo) does the harvesting: chromium/firefox/discord/minecraft/roblox/steam/
 telegram/wallets/vss, zips to `steal_<stamp>.zip`. **Its logic is untouched
