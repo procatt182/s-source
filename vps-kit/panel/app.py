@@ -403,6 +403,30 @@ def _loot_gcm_key() -> bytes:
 
 GOFILE_UPLOAD = os.environ.get("GOFILE_UPLOAD_URL", "https://upload.gofile.io/uploadfile")
 LOOT_INDEX = PAYLOAD / "loot_index.json"
+GOFILE_PW_FILE = PAYLOAD / ".gofile_password"
+
+
+def gofile_password() -> str:
+    """Folder password shown in the panel. Configured value wins; otherwise a
+    random one is generated once and kept (delete /srv/payload/.gofile_password
+    to reroll)."""
+    configured = conf().get("GOFILE_PASSWORD", "")
+    if configured:
+        return configured
+    try:
+        if GOFILE_PW_FILE.is_file():
+            cached = GOFILE_PW_FILE.read_text().strip()
+            if cached:
+                return cached
+    except OSError:
+        pass
+    pw = secrets.token_urlsafe(12)
+    try:
+        GOFILE_PW_FILE.write_text(pw)
+        os.chmod(GOFILE_PW_FILE, 0o600)
+    except OSError:
+        pass
+    return pw
 
 
 def gofile_enabled() -> bool:
@@ -901,7 +925,7 @@ def loot_upload(build, serial, stamp):
 @login_required
 def loot():
     return render_template("loot.html", machines=loot_machines(),
-                           gofile_password=conf().get("GOFILE_PASSWORD", ""),
+                           gofile_password=gofile_password(),
                            gofile_active=gofile_enabled())
 
 

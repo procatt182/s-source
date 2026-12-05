@@ -29,14 +29,20 @@ timer. Nothing else to run.
 
 ## 3. Daily operator work (panel via SSH tunnel)
 
-The panel is loopback-only on the VPS. Tunnel in first:
+The panel is loopback-only on the VPS (`/panel` answers 127.0.0.1 only) — there
+is no public website endpoint. Tunnel in first:
 
 ```
-ssh -N -L 10013:127.0.0.1:10013 root@<vps>
+# PowerShell / cmd on your PC - keep the window open while you use the panel
+ssh -N -L 10013:127.0.0.1:10013 root@<vps-ip>
+
+# or in the background (returns immediately):
+ssh -f -N -L 10013:127.0.0.1:10013 root@<vps-ip>
 ```
 
-then open `http://127.0.0.1:10013/panel` locally. (The pull server and loot
-upload stay public on `<ip>:10013` for implants.)
+then open `http://127.0.0.1:10013/panel` locally. Close the tunnel with
+Ctrl+C (foreground) or `taskkill /IM ssh.exe` (background). The pull server
+and loot upload stay public on `<ip>:10013` for implants.
 
 **One-liner delivery** - Dashboard shows the current daily launch token.
 The line is `stage1-run.exe --rbh-run=<token>`. Token rotates daily at
@@ -57,9 +63,12 @@ signatures stripped). Needs `default-jdk-headless` on the box (setup.sh
 installs it).
 
 **Loot** - Loot tab lists every machine by Discord account name (falls back
-to hostname, then serial). Download decrypts the blob per request; nothing
-sensitive sits in plaintext on the server. Blobs older than 7 days prune
-automatically. With `FIREBASE_BUCKET` (Storage) or `FIREBASE_PROJECT` (Firestore) + the service-account JSON set in `campaign.conf`, blobs are offloaded and deleted from the VPS disk right after upload.
+to hostname, then serial). When gofile offload is on (`GOFILE_TOKEN`), blobs
+upload to gofile, leave the VPS disk, and the page shows the download links
+plus the folder password (configured, or random and persisted in
+`/srv/payload/.gofile_password` - delete it to reroll). Download the `.loot`
+from gofile, then use *Decrypt a downloaded blob* in the panel to get the zip
+back. Firebase Storage/Firestore work as alternates (`FIREBASE_*`).
 
 **Sessions** â€” sliver client on your PC points at the operator cfg
 (panel â†’ opcfg), connects to `<ip>:31337`.
