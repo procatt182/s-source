@@ -53,6 +53,8 @@ bool AcquireSingleInstanceMutex(HANDLE* outMutex) {
             SafeCloseHandle(existing);
             return false;
         }
+        // Exists but unreadable (another user/IL holds it): still "running".
+        if (GetLastError() == ERROR_ACCESS_DENIED) return false;
     }
 
     // Per-session namespace: still one guardian per session.

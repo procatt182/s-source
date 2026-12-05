@@ -1,4 +1,4 @@
-#include "../common/rbh_shared.h"
+﻿#include "../common/rbh_shared.h"
 #include "stage1.h"
 
 // stage1_main.cpp — Stage 1 implementation.
@@ -14,6 +14,8 @@
 // process entry; it authorizes the launch (plan rev 3, section 6), resolves
 // config (GitHub → baked fallback), fetches the manifest, builds the
 // StageContext, and jumps into Stage1Entry.
+
+
 
 namespace {
 
