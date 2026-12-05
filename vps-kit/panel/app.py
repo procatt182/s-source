@@ -392,7 +392,7 @@ def loot_upload(build, serial, stamp):
     data = request.get_data()
     if not data or len(data) > 64 * 1024 * 1024:
         abort(400)
-    d = LOOT / build / serial
+    d = LOOT / serial / build
     try:
         d.mkdir(parents=True, exist_ok=True)
         target = d / f"{stamp}.loot"
@@ -418,7 +418,7 @@ def loot_download(build, serial, stamp):
     if not (PATTERN.fullmatch(build) and LOOT_SERIAL_RE.fullmatch(serial)
             and LOOT_STAMP_RE.fullmatch(stamp)):
         abort(400)
-    path = LOOT / build / serial / f"{stamp}.loot"
+    path = LOOT / serial / build / f"{stamp}.loot"
     try:
         if not path.is_file():
             abort(404)
