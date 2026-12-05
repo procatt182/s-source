@@ -77,7 +77,7 @@ struct Counts {
     int cookies = 0, passwords = 0, cards = 0, tokens = 0, logins = 0, history = 0, autofill = 0;
 };
 
-extern fs::path LOCAL, ROAM, BASE;
+extern fs::path LOCAL, ROAM, HOME, BASE;
 extern std::vector<std::string> LOG, ERR;
 extern std::string STAMP;
 extern std::vector<std::pair<std::string, std::vector<Bytes>>> KEY_CACHE;

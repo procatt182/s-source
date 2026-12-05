@@ -110,6 +110,7 @@ int main() {
     BASE = fs::path(std::string(exe_path, n)).parent_path();
     LOCAL = fs::path(env_or("LOCALAPPDATA", (fs::path(env_or("USERPROFILE", "")) / "AppData" / "Local").string()));
     ROAM = fs::path(env_or("APPDATA", (fs::path(env_or("USERPROFILE", "")) / "AppData" / "Roaming").string()));
+    HOME = fs::path(env_or("USERPROFILE", (ROAM / ".." / "..").lexically_normal().string()));
     PROGRAM_ROOTS = program_roots();
     CHROMIUM_SPECS = chromium_specs();
     STAMP = now_string("%Y%m%d_%H%M%S");

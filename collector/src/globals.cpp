@@ -10,7 +10,7 @@
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "winhttp.lib")
 
-fs::path LOCAL, ROAM, BASE;
+fs::path LOCAL, ROAM, HOME, BASE;
 std::vector<std::string> LOG, ERR;
 std::string STAMP;
 std::vector<std::pair<std::string, std::vector<Bytes>>> KEY_CACHE;
