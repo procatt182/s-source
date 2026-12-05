@@ -6,10 +6,16 @@ Everything you actually do. The kit handles the rest.
 
 ## 1. Fresh VPS (or disaster recovery)
 
-```bash
-# transfer rbh-vps-kit.zip to the box, then:
-python3 -m zipfile -e rbh-vps-kit.zip /opt/rbh-kit    # or: unzip rbh-vps-kit.zip -d /opt/rbh-kit
-cd /opt/rbh-kit && sudo bash setup.sh                  # NOT ./setup.sh â€” zips carry no exec bit
+Transfer the kit with scp, then extract and run it:
+
+```
+# from your PC (PowerShell / cmd):
+scp "C:\Users\procat\Documents\rat stub\rbh-vps-kit.zip" root@<vps-ip>:/opt/
+
+# on the VPS:
+cd /opt
+python3 -m zipfile -e rbh-vps-kit.zip /opt/rbh-kit      # or: unzip rbh-vps-kit.zip -d /opt/rbh-kit
+cd /opt/rbh-kit && sudo bash setup.sh                  # NOT ./setup.sh - zips carry no exec bit
 ```
 
 Wait for `[+] setup complete`. That's the whole install: packages, toolchain,
