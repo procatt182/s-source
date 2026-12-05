@@ -193,8 +193,8 @@ arms the timer. Panel password: `Praserat`.
 - [x] **jar binder** — real Fabric mod jar: a decoy-derived loader class
       (`<modid>.core.Bootstrap`, implements `ModInitializer`) decrypts the
       embedded bridge and runs it; merges into a real mod's
-      `fabric.mod.json` when a decoy is uploaded. Forge metadata is the
-      remaining loader gap.
+      `fabric.mod.json` when a decoy is uploaded. Fabric only — Forge
+      support is dropped by design (extra attack surface, no payoff).
 
 ### Low / when needed
 - [ ] **Stealer logic refresh** — new sources land in the collector's own
