@@ -51,7 +51,7 @@ LOOT_BUILD_RE = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
 LOOT_SERIAL_RE = re.compile(r"^[0-9A-Fa-f]{8}$")
 LOOT_STAMP_RE = re.compile(r"^[0-9]{8}_[0-9]{6}$")
 FILES = {"stage1.bin", "stage2.bin", "host.exe", "payload.dll", "stager.exe", "manifest.txt", "collector.exe"}
-BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "scr", "mp4", "jar"}
+BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "mp4", "jar"}
 LOOT_MAGIC = b"LOOT01"
 LOOT_NONCE_LEN = 12
 LOOT_TAG_LEN = 16
@@ -1097,7 +1097,7 @@ def rendered_form(filename: str) -> str:
 
 
 _EXT_TYPES = {"pdf": "pdf", "docx": "docx", "xlsx": "xlsx", "pptx": "pptx",
-              "png": "png", "scr": "scr", "exe": "scr", "jar": "jar"}
+              "png": "png", "jar": "jar"}
 
 
 def sniff_decoy(filename: str, data: bytes) -> str:
@@ -1105,8 +1105,6 @@ def sniff_decoy(filename: str, data: bytes) -> str:
     ext = os.path.splitext(filename)[1].lower().lstrip(".")
     if data[:4] == b"%PDF":
         return "pdf"
-    if data[:2] == b"MZ":
-        return "scr"
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         return "png"
     if len(data) > 12 and data[4:8] == b"ftyp":

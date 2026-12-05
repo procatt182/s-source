@@ -23,7 +23,6 @@ BINDER_TYPES = {
     "xlsx": {"desc": "Excel Worksheet", "icon": "excel_clean.ico"},
     "pptx": {"desc": "PowerPoint Presentation", "icon": "powerpoint_clean.ico"},
     "png":  {"desc": "Image", "icon": "png_system.ico"},
-    "scr":  {"desc": "Screen Saver", "icon": "word_clean.ico"},
     "mp4":  {"desc": "MPEG-4 Video", "icon": "mp4_clean.ico"},
 }
 
