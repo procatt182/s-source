@@ -346,6 +346,70 @@ def _loot_decrypt(blob: bytes) -> bytes:
         abort(400)
 
 
+def loot_machine_name(serial: str, build: str, stamp: str) -> str | None:
+    """Human name for a machine: Discord account name if the collector found
+    one, else the hostname. Derived by decrypting + unzipping the blob once,
+    then cached in a .name sidecar so listings never re-decrypt."""
+    blob_path = LOOT / serial / build / f"{stamp}.loot"
+    sidecar = blob_path.with_suffix(".name")
+    try:
+        if sidecar.is_file():
+            cached = sidecar.read_text(errors="replace").strip()
+            return cached or None
+    except OSError:
+        pass
+    try:
+        blob = blob_path.read_bytes()
+    except OSError:
+        return None
+    try:
+        plain = _loot_decrypt(blob)
+    except Exception:
+        return None
+
+    name = None
+    import tempfile
+    import zipfile as zf
+    with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
+        tf.write(plain)
+        tmp = tf.name
+    try:
+        # Python's zipfile refuses the collector's miniz zips (overlapping
+        # local headers); unzip reads them fine.
+        import subprocess
+        disc = subprocess.run(["unzip", "-p", tmp, "accounts/discord.json"],
+                              capture_output=True, timeout=10)
+        if disc.returncode == 0 and disc.stdout.strip():
+            import json
+            try:
+                data = json.loads(disc.stdout)
+                for tok in data.get("tokens", []):
+                    if tok.get("username") or tok.get("global_name"):
+                        name = tok.get("global_name") or tok.get("username")
+                        break
+            except (ValueError, AttributeError):
+                pass
+        if not name:
+            sysj = subprocess.run(["unzip", "-p", tmp, "system.json"],
+                                  capture_output=True, timeout=10)
+            if sysj.returncode == 0 and sysj.stdout.strip():
+                import json
+                try:
+                    for row in json.loads(sysj.stdout).get("rows", []):
+                        if row.get("key") == "computer" and row.get("value"):
+                            name = row["value"]
+                            break
+                except (ValueError, AttributeError):
+                    pass
+    finally:
+        os.unlink(tmp)
+    try:
+        sidecar.write_text(name or "", encoding="utf-8")
+    except OSError:
+        pass
+    return name
+
+
 def loot_machines() -> list:
     """One entry per machine (volserial dir): blob count, sizes, last seen."""
     out = []
@@ -372,8 +436,15 @@ def loot_machines() -> list:
             except OSError:
                 continue
             if count:
-                out.append({"serial": d.name, "count": count, "total": total,
-                            "newest": newest,
+                latest_build, latest_stamp = "", ""
+                for b in builds:
+                    for bname, _, _ in b["blobs"]:
+                        if not latest_stamp or bname > latest_stamp:
+                            latest_stamp = bname.replace(".loot", "")
+                            latest_build = b["build"]
+                name = loot_machine_name(d.name, latest_build, latest_stamp)
+                out.append({"serial": d.name, "name": name, "count": count,
+                            "total": total, "newest": newest,
                             "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(newest)),
                             "builds": builds})
     except OSError:

@@ -10,7 +10,8 @@ install on a machine.</p>
 {% endif %}
 {% for m in machines %}
 <div class="card">
-    <h3>Machine {{ m.serial }} <span class="muted">— {{ m.count }} blob{{ 's' if m.count != 1 }}, {{ (m.total / 1024) | round(1) }} KB, last {{ m.when }}</span></h3>
+    <h3>{% if m.name %}{{ m.name }} <span class="muted">({{ m.serial }})</span>{% else %}Machine {{ m.serial }}{% endif %}
+        <span class="muted">— {{ m.count }} blob{{ 's' if m.count != 1 }}, {{ (m.total / 1024) | round(1) }} KB, last {{ m.when }}</span></h3>
     {% for b in m.builds %}
     <div class="lootbuild">
         <strong>{{ b.build }}</strong> <span class="muted">— {{ (b.size / 1024) | round(1) }} KB</span>
