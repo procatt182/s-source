@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 app.py — RBH operator panel.
 
@@ -93,6 +93,56 @@ app.wsgi_app = ScriptName(app.wsgi_app)
 
 # --- csrf + log helpers --------------------------------------------------------
 
+USERS_FILE = ROOT / "config" / "users.json"
+
+
+def _hash_pw(password: str, salt: bytes = None) -> str:
+    salt = salt or os.urandom(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 200_000)
+    return salt.hex() + ":" + dk.hex()
+
+
+def _verify_pw(password: str, stored: str) -> bool:
+    try:
+        salt_hex, dk_hex = stored.split(":", 1)
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 200_000)
+        return hmac.compare_digest(dk.hex(), dk_hex)
+    except (ValueError, TypeError):
+        return False
+
+
+def load_users() -> dict:
+    try:
+        return json.loads(USERS_FILE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_users(users: dict) -> None:
+    USERS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = str(USERS_FILE) + ".tmp"
+    Path(tmp).write_text(json.dumps(users, indent=1))
+    os.chmod(tmp, 0o600)
+    os.replace(tmp, USERS_FILE)
+
+
+def ensure_users() -> None:
+    """First start: seed `admin` from PANEL_PASSWORD (the old single password)."""
+    if load_users():
+        return
+    pw = conf().get("PANEL_PASSWORD", "") or secrets.token_urlsafe(9)
+    save_users({"admin": {"hash": _hash_pw(pw), "role": "admin"}})
+
+
+def check_user(username: str, password: str):
+    user = load_users().get(username)
+    if user and _verify_pw(password, user.get("hash", "")):
+        return user.get("role", "operator")
+    return None
+
+
+
+
 def csrf_token() -> str:
     token = session.get("csrf")
     if not token:
@@ -143,6 +193,9 @@ def conf() -> dict:
             k, _, v = line.partition("=")
             out[k.strip()] = v.strip()
     return out
+
+
+ensure_users()
 
 
 def run(cmd, **kw):
@@ -221,6 +274,17 @@ def login_required(fn):
     return wrapper
 
 
+def admin_required(fn):
+    @functools.wraps(fn)
+    def wrapper(*a, **kw):
+        if not session.get("auth"):
+            return redirect(url_for("login"))
+        if session.get("role") != "admin":
+            abort(403)
+        return fn(*a, **kw)
+    return wrapper
+
+
 def opcfg_path() -> str:
     cfgs = sorted(glob.glob("/root/.sliver/configs/*.cfg"), key=os.path.getmtime)
     return cfgs[-1] if cfgs else ""
@@ -243,14 +307,16 @@ def journal_tail(unit: str, lines: int = 80) -> str:
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        password = conf().get("PANEL_PASSWORD", "")
+        username = (request.form.get("username") or "").strip()
         given = request.form.get("password", "")
-        if password and hmac.compare_digest(password.encode(), given.encode()):
+        role = check_user(username, given)
+        if role:
             session.clear()
             session["auth"] = secrets.token_hex(16)
-            return redirect(url_for("dashboard"))
-        import time as _t
-        _t.sleep(1)  # fail closed, slow the brute force
+            session["user"] = username
+            session["role"] = role
+            return redirect(url_for("dashboard") if role == "admin" else url_for("binders_page"))
+        time.sleep(1)  # fail closed, slow the brute force
     return render_template("login.html")
 
 
@@ -261,7 +327,7 @@ def logout():
 
 
 @app.route("/")
-@login_required
+@admin_required
 def dashboard():
     c = conf()
     m = manifest()
@@ -281,13 +347,13 @@ def dashboard():
 
 
 @app.route("/builds")
-@login_required
+@admin_required
 def builds_page():
     return render_template("builds.html", builds=builds())
 
 
 @app.route("/builds/<name>/download/<fname>")
-@login_required
+@admin_required
 def download(name, fname):
     if not PATTERN.fullmatch(name) or fname not in FILES:
         abort(404)
@@ -298,7 +364,7 @@ def download(name, fname):
 
 
 @app.route("/opcfg")
-@login_required
+@admin_required
 def opcfg():
     path = opcfg_path()
     if not path:
@@ -307,7 +373,7 @@ def opcfg():
 
 
 @app.route("/rotate", methods=["POST"])
-@login_required
+@admin_required
 def rotate():
     if not BUILD_LOCK.acquire(blocking=False):
         flash("A build is already running - wait for it to finish.", "bad")
@@ -325,7 +391,7 @@ def rotate():
 
 
 @app.route("/settings", methods=["POST"])
-@login_required
+@admin_required
 def settings():
     """Update campaign values (the baked fallbacks follow on the next rotate).
     A new pull key also re-renders the nginx gate — the artifact routes only
@@ -978,6 +1044,38 @@ def loot_download(build, serial, stamp):
     return resp
 
 
+@app.route("/users", methods=["GET", "POST"])
+@admin_required
+def users_page():
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        username = (request.form.get("username") or "").strip()
+        users = load_users()
+        if action == "add":
+            role = request.form.get("role", "operator")
+            password = request.form.get("password", "")
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{2,32}", username):
+                flash("Username: 2-32 chars, letters/digits/_.-", "bad")
+            elif len(password) < 8:
+                flash("Password needs at least 8 characters.", "bad")
+            elif role not in ("admin", "operator"):
+                flash("Unknown role.", "bad")
+            else:
+                users[username] = {"hash": _hash_pw(password), "role": role}
+                save_users(users)
+                flash(f"User {username} added ({role}).", "ok")
+                return redirect(url_for("users_page"))
+        elif action == "delete":
+            if username == session.get("user"):
+                flash("You cannot delete your own account.", "bad")
+            else:
+                users.pop(username, None)
+                save_users(users)
+                flash(f"User {username} removed.", "ok")
+                return redirect(url_for("users_page"))
+    return render_template("users.html", users=load_users(), me=session.get("user"))
+
+
 # --- binders -----------------------------------------------------------------
 
 def current_build_id() -> str:
@@ -1158,6 +1256,11 @@ def binders_download(build, fname):
 @app.errorhandler(404)
 def nf(_):
     return Response("not found", status=404)
+
+
+@app.errorhandler(403)
+def forbidden(_):
+    return Response("not allowed - ask an admin for access", status=403)
 
 
 if __name__ == "__main__":

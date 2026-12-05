@@ -11,12 +11,20 @@
 {% block nav %}
 <nav>
     <span class="brand">RBH</span>
+    {% if session.get('role') == 'admin' %}
     <a class="navlink {{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
     <a class="navlink {{ 'active' if request.endpoint == 'builds_page' }}" href="{{ url_for('builds_page') }}">Builds</a>
+    {% endif %}
     <a class="navlink {{ 'active' if request.endpoint in ('binders_page', 'binders_build') }}" href="{{ url_for('binders_page') }}">Binders</a>
     <a class="navlink {{ 'active' if request.endpoint == 'loot' }}" href="{{ url_for('loot') }}">Loot</a>
+    {% if session.get('role') == 'admin' %}
+    <a class="navlink {{ 'active' if request.endpoint == 'users_page' }}" href="{{ url_for('users_page') }}">Users</a>
+    {% endif %}
     <span class="spacer"></span>
+    <span class="muted" style="font-size:12px">{{ session.get('user', '') }}</span>
+    {% if session.get('role') == 'admin' %}
     <a class="btn ghost small" href="{{ url_for('opcfg') }}">operator.cfg</a>
+    {% endif %}
     <form method="post" action="{{ url_for('logout') }}">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <button class="ghost small">logout</button>

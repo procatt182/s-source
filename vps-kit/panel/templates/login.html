@@ -7,8 +7,10 @@
         <span class="brand">RBH</span>
         <form method="post" class="stacked">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+            <label for="un">username</label>
+            <input id="un" type="text" name="username" autofocus required>
             <label for="pw">password</label>
-            <input id="pw" type="password" name="password" autofocus required>
+            <input id="pw" type="password" name="password" required>
             <button>sign in</button>
         </form>
     </div>

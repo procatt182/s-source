@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}RBH - users{% endblock %}
+{% block main %}
+
+<div class="card">
+    <h2>Users <span class="muted" style="font-size:12px; text-transform:none">admin sees everything - operator sees binders + loot</span></h2>
+    <table>
+        <tr><th>user</th><th>role</th><th></th></tr>
+        {% for name, u in users.items() %}
+        <tr>
+            <td class="mono">{{ name }}{% if name == me %} <span class="badge accent">you</span>{% endif %}</td>
+            <td><span class="badge {{ 'accent' if u.role == 'admin' else '' }}">{{ u.role }}</span></td>
+            <td>
+                {% if name != me %}
+                <form method="post" style="display:inline">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="delete">
+                    <input type="hidden" name="username" value="{{ name }}">
+                    <button class="danger small">remove</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+</div>
+
+<div class="card">
+    <h2>Add user</h2>
+    <form method="post" class="stacked" data-once>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add">
+        <div class="grid">
+            <div>
+                <label for="un">username</label>
+                <input id="un" type="text" name="username" required>
+            </div>
+            <div>
+                <label for="up">password</label>
+                <input id="up" type="password" name="password" required>
+            </div>
+            <div>
+                <label for="ur">role</label>
+                <select id="ur" name="role">
+                    <option value="operator">operator (binders + loot)</option>
+                    <option value="admin">admin (everything)</option>
+                </select>
+            </div>
+        </div>
+        <div class="row"><button>add</button></div>
+    </form>
+</div>
+
+{% endblock %}

@@ -76,9 +76,14 @@ plus the folder password (configured, or random and persisted in
 from gofile, then use *Decrypt a downloaded blob* in the panel to get the zip
 back. Firebase Storage/Firestore work as alternates (`FIREBASE_*`).
 
-**Sessions** â€” sliver client on your PC points at the operator cfg
-(panel â†’ opcfg), connects to `<ip>:31337`.
+**Sessions** - sliver client on your PC points at the operator cfg
+(panel -> opcfg), connects to `<ip>:31337`.
 
+**Accounts** - two roles: `admin` sees everything (dashboard, builds,
+settings, rotate, users, opcfg); `operator` sees only Binders and Loot.
+Manage them on the Users page (admin only). The first admin is seeded from
+`PANEL_PASSWORD` in `campaign.conf` on first start; stored hashed in
+`config/users.json` (0600).
 ## 4. Campaign rotation (key or host change)
 
 1. Edit GitHub `vps.txt` (`base=` / `key=`) and/or `c2.txt`.
