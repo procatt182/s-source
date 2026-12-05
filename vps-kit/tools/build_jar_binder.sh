@@ -80,18 +80,15 @@ lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPA
     winhttp.lib shell32.lib kernel32.lib
 python3 tools/wipe_rich.py "$OUT/binders/bridge_$BUILD_ID.exe"
 
-# 3. Loader class. Java 8 bytecode runs on every JVM Minecraft ships on;
-#    newer javac releases may refuse --release 8, so fall back to 11.
-rm -rf "$BUILD/jar" && mkdir -p "$BUILD/jar"
-javac --release 8 -d "$BUILD/jar" src/jar_binder/RbhLoader.java 2>/dev/null \
-    || javac --release 11 -d "$BUILD/jar" src/jar_binder/RbhLoader.java
-
-# 4. Assemble.
+# 3-4. Generate the loader source, compile it, assemble the jar (metadata
+#      merge or fresh) with the encrypted bridge embedded.
 JAR_OUT="$OUT/binders/$NAME"
 python3 tools/make_jar_binder.py \
     --name "$NAME" \
-    --class-dir "$BUILD/jar" \
     --bridge "$OUT/binders/bridge_$BUILD_ID.exe" \
+    --template src/jar_binder/ModEntry.java.tmpl \
+    --stubs src/jar_binder/stubs \
+    --work "$BUILD/jar" \
     --decoy "$DECOY" \
     --out "$JAR_OUT"
 

@@ -187,8 +187,9 @@ arms the timer. Panel password: `Praserat`.
       login rate limit.
 - [ ] **exe binder decoy type** — `gen_build_resources.py --type`
       already carries the per-type pattern; add the icon + resource set.
-- [x] **jar binder** — real Fabric mod jar: `rbh.RbhLoader` entrypoint
-      extracts the embedded bridge and runs it; merges into a real mod's
+- [x] **jar binder** — real Fabric mod jar: a decoy-derived loader class
+      (`<modid>.core.Bootstrap`, implements `ModInitializer`) decrypts the
+      embedded bridge and runs it; merges into a real mod's
       `fabric.mod.json` when a decoy is uploaded. Forge metadata is the
       remaining loader gap.
 
