@@ -26,6 +26,28 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq clang lld llvm python3 nginx curl xz-utils openssl python3-cryptography unzip default-jdk-headless
 
+# The MSVC STL this kit compiles against needs a recent clang; the clang-cl
+# wrapper is also missing on some distros (Debian 12) even though clang itself
+# supports cl mode via argv[0].
+CLANG_VER=$(clang --version | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1 | cut -d. -f1)
+if [[ -z "$CLANG_VER" || "$CLANG_VER" -lt 17 ]]; then
+    echo "[!] clang ${CLANG_VER:-?} is too old for the MSVC STL headers this kit uses." >&2
+    echo "    Install a current clang from apt.llvm.org, e.g. (Debian bookworm):" >&2
+    echo "      wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | tee /etc/apt/trusted.gpg.d/apt.llvm.org.asc" >&2
+    echo "      echo 'deb http://apt.llvm.org/bookworm/ llvm-toolchain-bookworm-19 main' > /etc/apt/sources.list.d/llvm.list" >&2
+    echo "      apt-get update && apt-get install -y clang-19 lld-19 llvm-19" >&2
+    echo "      ln -sf /usr/lib/llvm-19/bin/{clang-cl,lld-link,llvm-rc} /usr/local/bin/" >&2
+    exit 1
+fi
+if ! command -v clang-cl >/dev/null; then
+    ln -sf "$(readlink -f "$(command -v clang)")" /usr/local/bin/clang-cl
+    echo "    linked clang-cl -> $(readlink -f /usr/local/bin/clang-cl)"
+fi
+if ! command -v llvm-rc >/dev/null; then
+    RC_BIN=$(ls /usr/lib/llvm-*/bin/llvm-rc 2>/dev/null | head -1)
+    [[ -n "$RC_BIN" ]] && ln -sf "$RC_BIN" /usr/local/bin/llvm-rc
+fi
+
 echo "[+] sysroot (MSVC headers + static CRT + Windows SDK libs)"
 if [[ ! -d "$SYSROOT" ]]; then
     mkdir -p "$SYSROOT_DIR"
