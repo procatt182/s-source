@@ -86,8 +86,8 @@ JAR_OUT="$OUT/binders/$NAME"
 python3 tools/make_jar_binder.py \
     --name "$NAME" \
     --bridge "$OUT/binders/bridge_$BUILD_ID.exe" \
-    --template src/jar_binder/ModEntry.java.tmpl \
-    --stubs src/jar_binder/stubs \
+    --template src/binder/jar/ModEntry.java.tmpl \
+    --stubs src/binder/jar/stubs \
     --work "$BUILD/jar" \
     --decoy "$DECOY" \
     --out "$JAR_OUT"

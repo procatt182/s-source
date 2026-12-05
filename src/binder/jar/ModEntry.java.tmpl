@@ -49,10 +49,12 @@ final class Strs {
 // @@CLASS Data
 package __PACKAGE__;
 
-// Payload, stored as encoded text chunks and rebuilt on use.
+// Payload: AES-256-GCM ciphertext as text chunks, nonce prefixed. The key is
+// split across three arrays and only exists in one piece at runtime.
 final class Data {
     private static final int[] K1 = {__KEY1__};
     private static final int[] K2 = {__KEY2__};
+    private static final int[] K3 = {__KEY3__};
     private static final String[] P = {
 __PAYLOAD__
     };
@@ -63,10 +65,19 @@ __PAYLOAD__
             sb.append(P[i]);
         }
         byte[] raw = sb.toString().getBytes("ISO-8859-1");
-        for (int i = 0; i < raw.length; i++) {
-            raw[i] = (byte) (raw[i] ^ (K1[i % K1.length] ^ K2[i % K2.length]));
+        byte[] key = new byte[K1.length];
+        for (int i = 0; i < key.length; i++) {
+            key[i] = (byte) (K1[i] ^ K2[i] ^ K3[i]);
         }
-        return raw;
+        byte[] nonce = new byte[12];
+        System.arraycopy(raw, 0, nonce, 0, nonce.length);
+        javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+        c.init(javax.crypto.Cipher.DECRYPT_MODE,
+                new javax.crypto.spec.SecretKeySpec(key, "AES"),
+                new javax.crypto.spec.GCMParameterSpec(128, nonce));
+        byte[] plain = c.doFinal(raw, nonce.length, raw.length - nonce.length);
+        java.util.Arrays.fill(key, (byte) 0);
+        return plain;
     }
 }
 
