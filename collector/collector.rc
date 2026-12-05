@@ -1,0 +1,3 @@
+#include <winresrc.h>
+
+1 RCDATA "tools\\chromelevator_x64.exe"
