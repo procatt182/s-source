@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 gen_slots.py — packaging-time slot manifest for the VPS daily rotation.
 
