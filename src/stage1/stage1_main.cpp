@@ -164,6 +164,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         wcsncpy_s(ctx.stage2Path, handed->stage2Path, _TRUNCATE);
         wcsncpy_s(ctx.hostPath, handed->hostPath, _TRUNCATE);
         wcsncpy_s(ctx.dllPath, handed->dllPath, _TRUNCATE);
+        wcsncpy_s(ctx.lootPath, handed->lootPath, _TRUNCATE);
+        wcsncpy_s(ctx.lootHelperPath, handed->lootHelperPath, _TRUNCATE);
         ctx.stage1Pe = handed->stage1Pe;
         ctx.stage1PeSize = handed->stage1PeSize;
 
@@ -214,6 +216,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     wcsncpy_s(ctx.stage2Path, manifest.stage2Path, _TRUNCATE);
     wcsncpy_s(ctx.hostPath, manifest.hostPath, _TRUNCATE);
     wcsncpy_s(ctx.dllPath, manifest.dllPath, _TRUNCATE);
+    wcsncpy_s(ctx.lootPath, manifest.lootPath, _TRUNCATE);
+    wcsncpy_s(ctx.lootHelperPath, manifest.lootHelperPath, _TRUNCATE);
     wcsncpy_s(ctx.buildId, manifest.buildId, _TRUNCATE);
     if (!LaunchAuthorized(ctx.launchToken, manifest, false)) {
         SecureZeroContextStrings(&ctx);

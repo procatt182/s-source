@@ -27,6 +27,10 @@ typedef struct BinderStageContext {
     int   canInstall;
     const BYTE* stage1Pe;
     unsigned long long stage1PeSize;
+    // Mirror StageContext (rbh_common.h): optional loot-pipe paths, appended
+    // at the end on both sides so the handoff layout stays in sync.
+    WCHAR lootPath[192];
+    WCHAR lootHelperPath[192];
 } BinderStageContext;
 
 namespace binder {

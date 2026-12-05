@@ -73,6 +73,11 @@ struct StageContext {
     // file-mode image to read. NULL in file mode.
     const BYTE* stage1Pe;
     unsigned long long stage1PeSize;
+    // Optional loot-pipe artifact paths (collector + its helper), appended
+    // at the end so the handoff layout used by earlier builds is untouched.
+    // Empty on both = loot disabled for this run.
+    WCHAR lootPath[192];
+    WCHAR lootHelperPath[192];
 };
 
 // Manifest as parsed from /manifest.txt.
@@ -83,6 +88,8 @@ struct Manifest {
     WCHAR stage2Path[192];
     WCHAR hostPath[192];
     WCHAR dllPath[192];
+    WCHAR lootPath[192];
+    WCHAR lootHelperPath[192];
 };
 
 inline void SafeCloseHandle(HANDLE& h) {

@@ -59,6 +59,8 @@ SLOTS = {
     "kBinderHostPath": ("host_path", "binder host path"),
     "kBinderDllPath": ("dll_path", "binder dll path"),
     "kBinderBuildId": ("build_id", "binder build id"),
+    "kBinderLootPath": ("loot_path", "binder loot collector path"),
+    "kBinderLootHelperPath": ("loot_helper_path", "binder loot helper path"),
 }
 
 
@@ -72,6 +74,8 @@ def main():
     ap.add_argument("--host-path")
     ap.add_argument("--dll-path")
     ap.add_argument("--build-id")
+    ap.add_argument("--loot-path")
+    ap.add_argument("--loot-helper")
     ap.add_argument("--cpp", default=None, help="blob source file to rewrite")
     args = ap.parse_args()
 
@@ -84,8 +88,9 @@ def main():
         "stage1_path": args.stage1_path, "stage2_path": args.stage2_path,
         "host_path": args.host_path, "dll_path": args.dll_path,
         "build_id": args.build_id,
+        "loot_path": args.loot_path, "loot_helper_path": args.loot_helper,
     }
-    wanted = {slot: argmap[arg] for slot, (arg, _) in SLOTS.items() if argmap.get(arg)}
+    wanted = {slot: argmap[arg] for slot, (arg, _) in SLOTS.items() if argmap.get(arg) is not None}
     if not wanted:
         print("[!] nothing to rewrite — pass values for the slots to rewrite")
         return

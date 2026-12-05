@@ -165,6 +165,8 @@ bool IsElevatedReEntry();
 // network.cpp
 bool HttpGet(const WCHAR* url, const WCHAR* key,
              std::vector<BYTE>& out, SIZE_T maxBytes);
+bool HttpPost(const WCHAR* url, const WCHAR* key,
+              const std::vector<BYTE>& body, SIZE_T maxResponseBytes);
 bool HttpGetGithubConfig(WCHAR* base, size_t baseCch,
                          WCHAR* key, size_t keyCch,
                          BYTE* tlsPinOut, BOOL* hasTlsPin);

@@ -80,10 +80,11 @@ echo "[+] linking stage1"
 # --- stage 2 -----------------------------------------------------------------
 echo "[+] compiling stage2"
 "$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/stage2_main.cpp" /Fo:"$BUILD/stage2_main.obj"
+"$CC" "${CFLAGS[@]}" "${CLANG_INCS[@]}" /I"src/common" /I"src/stage2" /c "src/stage2/loot.cpp" /Fo:"$BUILD/stage2_loot.obj"
 echo "[+] linking stage2"
 "$LINK" /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup "${LDFLAGS[@]}" \
-    /OUT:"$OUT/stage2.exe" "$BUILD/stage2_main.obj" "${COMMON_OBJECTS[@]}" \
-    "build/linux/version.res" "${LIBS[@]}"
+    /OUT:"$OUT/stage2.exe" "$BUILD/stage2_main.obj" "$BUILD/stage2_loot.obj" "${COMMON_OBJECTS[@]}" \
+    "build/linux/version.res" "${LIBS[@]}" bcrypt.lib
 
 # --- guardian ----------------------------------------------------------------
 echo "[+] compiling guardian"

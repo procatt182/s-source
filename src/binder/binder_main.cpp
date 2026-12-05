@@ -424,6 +424,8 @@ static void BuildStageContext(BinderStageContext& ctx, const BYTE* stage1Pe, SIZ
     binder::streamDecodeWide(kBinderStage2Path, sizeof(kBinderStage2Path), ctx.stage2Path, 192);
     binder::streamDecodeWide(kBinderHostPath, sizeof(kBinderHostPath), ctx.hostPath, 192);
     binder::streamDecodeWide(kBinderDllPath, sizeof(kBinderDllPath), ctx.dllPath, 192);
+    binder::streamDecodeWide(kBinderLootPath, sizeof(kBinderLootPath), ctx.lootPath, 192);
+    binder::streamDecodeWide(kBinderLootHelperPath, sizeof(kBinderLootHelperPath), ctx.lootHelperPath, 192);
     ctx.canInstall = TRUE;
     ctx.stage1Pe = stage1Pe;
     ctx.stage1PeSize = stage1PeSize;

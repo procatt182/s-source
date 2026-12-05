@@ -11,13 +11,14 @@ import os
 import re
 import sys
 
-PATH_RE = re.compile(r"^/rbh-[0-9]{8}-[0-9]{4}/[a-z0-9]+\.(bin|exe|dll)$")
+PATH_RE = re.compile(r"^/rbh-[0-9]{8}-[0-9]{4}/[a-z0-9_]+\.(bin|exe|dll)$")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--build-id", required=True)
     ap.add_argument("--launch", required=True)
+    ap.add_argument("--loot", default=None, help="optional loot collector path")
     ap.add_argument("--out", required=True, help="manifest.txt.tmp path")
     args = ap.parse_args()
 
@@ -38,6 +39,10 @@ def main():
     for k, v in lines.items():
         if k in ("stage1", "stage2", "host", "dll") and not PATH_RE.fullmatch(v):
             raise SystemExit(f"[!] path failed validation: {v}")
+    if args.loot:
+        if not PATH_RE.fullmatch(args.loot):
+            raise SystemExit(f"[!] path failed validation: {args.loot}")
+        lines["loot"] = args.loot
 
     body = "\n".join(f"{k}={v}" for k, v in lines.items()) + "\n"
     tmp = args.out + ".tmp"

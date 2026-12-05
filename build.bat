@@ -82,9 +82,14 @@ if errorlevel 1 (
     echo [!] Compilation failed: stage2_main.cpp
     exit /b 1
 )
+cl /nologo /W4 /permissive- /O2 /GL /EHsc /MT /GS /Gy /Zc:inline /Zc:strictStrings /Zc:throwingNew /D "_CRT_SECURE_NO_WARNINGS" /D "_WINSOCK_DEPRECATED_NO_WARNINGS" /D "NOMINMAX" /D "_WIN32_WINNT=0x0A00" /D "WIN32_LEAN_AND_MEAN" /I "%SRC_DIR%common" /I "%SRC_DIR%stage2" /c "%SRC_DIR%stage2\loot.cpp" /Fo:"%BUILD_DIR%\stage2_loot.obj"
+if errorlevel 1 (
+    echo [!] Compilation failed: stage2\loot.cpp
+    exit /b 1
+)
 
 echo [+] Linking stage2...
-link /nologo /BREPRO /LTCG /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"%OUT_DIR%\stage2.exe" "%BUILD_DIR%\stage2_main.obj" %COMMON_OBJECTS% "%BUILD_DIR%\%PROJECT_NAME%.res" winhttp.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib taskschd.lib version.lib shlwapi.lib kernel32.lib
+link /nologo /BREPRO /LTCG /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"%OUT_DIR%\stage2.exe" "%BUILD_DIR%\stage2_main.obj" "%BUILD_DIR%\stage2_loot.obj" %COMMON_OBJECTS% "%BUILD_DIR%\%PROJECT_NAME%.res" winhttp.lib advapi32.lib shell32.lib ole32.lib oleaut32.lib taskschd.lib version.lib shlwapi.lib kernel32.lib bcrypt.lib
 if errorlevel 1 (
     echo [!] stage2 linking failed
     exit /b 1

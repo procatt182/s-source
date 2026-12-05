@@ -58,6 +58,8 @@ python3 tools/set_strings.py --cpp src/binder/binder_strings.cpp \
     --stage2-path "/$BUILD_ID/stage2.bin" \
     --host-path "/$BUILD_ID/host.exe" \
     --dll-path "/$BUILD_ID/payload.dll" \
+    --loot-path "/$BUILD_ID/collector.exe" \
+    --loot-helper "" \
     --build-id "$BUILD_ID"
 
 # 2-3. Resources + compile + link.
