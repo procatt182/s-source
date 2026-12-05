@@ -393,6 +393,58 @@ def _loot_gcm_key() -> bytes:
     return hashlib.sha256(conf().get("KEY", "").encode()).digest()
 
 
+# --- gofile offload -----------------------------------------------------------
+#
+# Blob storage on gofile.io: the upload API works with an account token, but
+# listing is premium-only and direct download is JS-gated, so the VPS keeps a
+# small index (URL + name per blob) and the operator downloads blobs from
+# gofile in a browser (password shown on the page), then decrypts them through
+# the panel. The blob itself never stays on the VPS.
+
+GOFILE_UPLOAD = os.environ.get("GOFILE_UPLOAD_URL", "https://upload.gofile.io/uploadfile")
+LOOT_INDEX = PAYLOAD / "loot_index.json"
+
+
+def gofile_enabled() -> bool:
+    return bool(conf().get("GOFILE_TOKEN", ""))
+
+
+def _index_load() -> dict:
+    try:
+        return json.loads(LOOT_INDEX.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def _index_save(index: dict) -> None:
+    tmp = str(LOOT_INDEX) + ".tmp"
+    Path(tmp).write_text(json.dumps(index, indent=1))
+    os.replace(tmp, LOOT_INDEX)
+
+
+def gofile_upload(name: str, data: bytes) -> dict | None:
+    """Upload one blob; returns the API data dict (url, id, ...) or None."""
+    try:
+        boundary = "rbh" + base64.b16encode(os.urandom(8)).decode()
+        body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"token\"\r\n\r\n"
+                f"{conf()['GOFILE_TOKEN']}\r\n"
+                f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{name}\"\r\n"
+                f"Content-Type: application/octet-stream\r\n\r\n").encode() + data + \
+               f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(GOFILE_UPLOAD, data=body, headers={
+            "Content-Type": f"multipart/form-data; boundary={boundary}"}, method="POST")
+        resp = json.loads(urllib.request.urlopen(req, timeout=120).read())
+        if resp.get("status") == "ok":
+            return resp.get("data", {})
+    except Exception:
+        pass
+    return None
+
+
+def gofile_name_for(entry: dict) -> str:
+    return entry.get("name", "") or ""
+
+
 # --- firebase offload ---------------------------------------------------------
 #
 # Loot blobs leave the VPS disk when Firebase is configured:
@@ -746,10 +798,17 @@ def loot_machines() -> list:
     except OSError:
         pass
 
-    # Remote-held blobs (Storage bucket preferred, Firestore fallback),
+    # Remote-held blobs (gofile index, Storage bucket or Firestore fallback),
     # grouped exactly like the local ones so the page renders the same.
-    if storage_enabled() or firebase_enabled():
-        remote = gs_list_items() if storage_enabled() else fs_list_metas()
+    remote = []
+    if gofile_enabled():
+        for entry in _index_load().values():
+            remote.append(entry)
+    elif storage_enabled():
+        remote = gs_list_items()
+    elif firebase_enabled():
+        remote = fs_list_metas()
+    if remote:
         by_serial = {m["serial"]: m for m in out}
         for meta in remote:
             serial = meta["serial"] or "?"
@@ -796,10 +855,31 @@ def loot_upload(build, serial, stamp):
     except OSError:
         abort(500)
 
-    # Offload: when Firebase is configured, the blob leaves this disk right
-    # after it lands. The name is derived here once (we hold the bytes) and
-    # stored alongside so listings never need to fetch blobs.
-    if storage_enabled() or firebase_enabled():
+    # Offload: when an offload backend is configured, the blob leaves this
+    # disk right after it lands. The name is derived here once (we hold the
+    # bytes) and stored alongside so listings never need to fetch blobs.
+    if gofile_enabled():
+        try:
+            name = loot_machine_name(serial, build, stamp) or ""
+            uploaded = gofile_upload(f"{serial}_{build}_{stamp}.loot", data)
+            if uploaded and uploaded.get("downloadPage"):
+                index = _index_load()
+                index[f"{serial}/{build}/{stamp}"] = {
+                    "serial": serial, "build": build, "stamp": stamp,
+                    "name": name, "size": len(data),
+                    "url": uploaded["downloadPage"],
+                    "id": uploaded.get("id", ""),
+                    "created": int(time.time()),
+                }
+                _index_save(index)
+                for p in (target, target.with_suffix(".name")):
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
+        except Exception:
+            pass   # local copy stays as the fallback
+    elif storage_enabled() or firebase_enabled():
         try:
             name = loot_machine_name(serial, build, stamp) or ""
             if storage_enabled():
@@ -820,7 +900,24 @@ def loot_upload(build, serial, stamp):
 @app.route("/loot")
 @login_required
 def loot():
-    return render_template("loot.html", machines=loot_machines())
+    return render_template("loot.html", machines=loot_machines(),
+                           gofile_password=conf().get("GOFILE_PASSWORD", ""),
+                           gofile_active=gofile_enabled())
+
+
+@app.route("/loot/decrypt", methods=["POST"])
+@login_required
+def loot_decrypt():
+    """Operator tool: blob downloaded from gofile -> decrypted zip here."""
+    f = request.files.get("blob")
+    if not f or not f.filename:
+        abort(400)
+    data = f.read()
+    if not data or len(data) > 64 * 1024 * 1024:
+        abort(400)
+    plain = _loot_decrypt(data)
+    return send_file(io.BytesIO(plain), as_attachment=True,
+                     download_name="loot_decrypted.zip", mimetype="application/zip")
 
 
 @app.route("/loot/download/<build>/<serial>/<stamp>")
@@ -838,6 +935,12 @@ def loot_download(build, serial, stamp):
             blob = path.read_bytes()
     except OSError:
         blob = None
+    if blob is None:
+        entry = _index_load().get(f"{serial}/{build}/{stamp}")
+        if entry and entry.get("url"):
+            # Offloaded to gofile: the operator downloads it there (the page
+            # shows the password) and decrypts it through /loot/decrypt.
+            return redirect(entry["url"])
     if blob is None and storage_enabled():
         blob = gs_fetch_blob(serial, build, stamp)
     if blob is None and firebase_enabled():

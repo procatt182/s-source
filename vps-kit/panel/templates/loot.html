@@ -4,6 +4,13 @@
 
 <div class="card">
     <h2>Loot <span class="muted" style="font-size:12px; text-transform:none">ciphertext at rest - decrypted only on download</span></h2>
+    {% if gofile_active %}
+    <div class="flash" style="margin-bottom:14px">
+        Blobs are stored on <strong>gofile.io</strong>.
+        {% if gofile_password %}<span class="kv" style="margin-top:6px"><span class="k">gofile password</span><span class="v">{{ gofile_password }}
+            <button class="ghost small" data-copy="{{ gofile_password }}">copy</button></span></span>{% endif %}
+    </div>
+    {% endif %}
     {% if not machines %}
         <div class="empty">Nothing collected yet. The pipe uploads after the first install on a machine.</div>
     {% endif %}
@@ -30,6 +37,16 @@
         {% endfor %}
     </div>
     {% endfor %}
+</div>
+
+<div class="card">
+    <h2>Decrypt a downloaded blob</h2>
+    <span class="muted">Download the <span class="mono">.loot</span> file from gofile (the password above opens the folder), upload it here, and get the decrypted zip back.</span>
+    <form method="post" action="{{ url_for('loot_decrypt') }}" enctype="multipart/form-data" class="stacked" style="margin-top:12px">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <input type="file" name="blob" required>
+        <div class="row"><button>decrypt</button></div>
+    </form>
 </div>
 
 {% endblock %}
