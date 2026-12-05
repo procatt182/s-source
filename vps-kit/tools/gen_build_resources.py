@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 gen_build_resources.py — generate the .rc + manifest for the chain build.
 Python port of tools/gen_build_resources.ps1 so the VPS build (build.sh) needs
@@ -24,6 +24,7 @@ BINDER_TYPES = {
     "pptx": {"desc": "PowerPoint Presentation", "icon": "powerpoint_clean.ico"},
     "png":  {"desc": "Image", "icon": "png_system.ico"},
     "scr":  {"desc": "Screen Saver", "icon": "word_clean.ico"},
+    "mp4":  {"desc": "MPEG-4 Video", "icon": "mp4_clean.ico"},
 }
 
 MANIFEST = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

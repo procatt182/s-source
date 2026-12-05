@@ -51,7 +51,7 @@ LOOT_BUILD_RE = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
 LOOT_SERIAL_RE = re.compile(r"^[0-9A-Fa-f]{8}$")
 LOOT_STAMP_RE = re.compile(r"^[0-9]{8}_[0-9]{6}$")
 FILES = {"stage1.bin", "stage2.bin", "host.exe", "payload.dll", "stager.exe", "manifest.txt", "collector.exe"}
-BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "scr", "jar"}
+BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "scr", "mp4", "jar"}
 LOOT_MAGIC = b"LOOT01"
 LOOT_NONCE_LEN = 12
 LOOT_TAG_LEN = 16
@@ -1109,6 +1109,8 @@ def sniff_decoy(filename: str, data: bytes) -> str:
         return "scr"
     if data[:8] == b"\x89PNG\r\n\x1a\n":
         return "png"
+    if len(data) > 12 and data[4:8] == b"ftyp":
+        return "mp4"
     if data[:2] == b"PK":
         try:
             with zipfile.ZipFile(io.BytesIO(data)) as z:
@@ -1237,6 +1239,26 @@ def binders_build():
                            result_file=result_file,
                            result_rendered=result_rendered,
                            result_build=build_id, log=log[-2000:])
+
+
+@app.route("/binders/download-zip/<build>/<path:fname>")
+@login_required
+def binders_download_zip(build, fname):
+    """Same file, wrapped in a zip: browsers strip the RTLO override from
+    download names, but the name inside the archive survives extraction."""
+    if not PATTERN.fullmatch(build) or not fname or "/" in fname or "\\" in fname:
+        abort(404)
+    path = PAYLOAD / build / "binders" / fname
+    if not str(path.resolve()).startswith(str((PAYLOAD / build / "binders").resolve()) + os.sep):
+        abort(404)
+    if not path.is_file():
+        abort(404)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.write(path, fname)
+    buf.seek(0)
+    return send_file(buf, as_attachment=True, download_name=fname + ".zip",
+                     mimetype="application/zip")
 
 
 @app.route("/binders/download/<build>/<path:fname>")

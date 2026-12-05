@@ -76,7 +76,10 @@
                 <td class="mono">{{ b.file }}</td>
                 <td class="mono">{{ b.build }}</td>
                 <td>{{ '%.1f MB' | format(b.size / 1048576) }}</td>
-                <td><a class="btn ghost small" href="{{ url_for('binders_download', build=b.build, fname=b.file) }}">download</a></td>
+                <td>
+                    <a class="btn ghost small" href="{{ url_for('binders_download', build=b.build, fname=b.file) }}">download</a>
+                    <a class="btn ghost small" href="{{ url_for('binders_download_zip', build=b.build, fname=b.file) }}">zip</a>
+                </td>
             </tr>
             {% endfor %}
         </table>
