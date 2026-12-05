@@ -442,7 +442,12 @@ def loot_machines() -> list:
                         if not latest_stamp or bname > latest_stamp:
                             latest_stamp = bname.replace(".loot", "")
                             latest_build = b["build"]
-                name = loot_machine_name(d.name, latest_build, latest_stamp)
+                # A name-derivation failure must never eat the machine entry —
+                # the listing falls back to the serial.
+                try:
+                    name = loot_machine_name(d.name, latest_build, latest_stamp)
+                except Exception:
+                    name = None
                 out.append({"serial": d.name, "name": name, "count": count,
                             "total": total, "newest": newest,
                             "when": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(newest)),
