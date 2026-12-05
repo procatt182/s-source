@@ -127,11 +127,12 @@ def save_users(users: dict) -> None:
 
 
 def ensure_users() -> None:
-    """First start: seed `admin` from PANEL_PASSWORD (the old single password)."""
+    """First start: seed the bootstrap admin from PANEL_USER/PANEL_PASSWORD."""
     if load_users():
         return
+    name = conf().get("PANEL_USER", "") or "admin"
     pw = conf().get("PANEL_PASSWORD", "") or secrets.token_urlsafe(9)
-    save_users({"admin": {"hash": _hash_pw(pw), "role": "admin"}})
+    save_users({name: {"hash": _hash_pw(pw), "role": "admin"}})
 
 
 def check_user(username: str, password: str):
