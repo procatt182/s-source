@@ -1,4 +1,4 @@
-# RBH — How It Works + To-Do
+﻿# RBH â€” How It Works + To-Do
 
 The whole system on one page. Operator procedures live in `OPERATING.md`;
 this file is the engineering view: what each piece does, how they connect,
@@ -10,19 +10,19 @@ what's proven, and what's still open.
 
 ```
  victim machine                                      your server
- ─────────────────                                   ─────────────
- binder exe  ─┐
-              ├─► stage 1 ──► stage 2 ──► guardian ──► payload ──► C2 (sliver :8888)
- one-liner ──┘     │           │           │
-                   │           │           └─► loot: collect ─► encrypt ─► POST :10013/loot
-                   │           └─ installs guardian + payload into System32
-                   └─ elevates, silences Defender, maps stage 2 in memory
+ â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€                                   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+ binder exe  â”€â”
+              â”œâ”€â–º stage 1 â”€â”€â–º stage 2 â”€â”€â–º guardian â”€â”€â–º payload â”€â”€â–º C2 (sliver :8888)
+ one-liner â”€â”€â”˜     â”‚           â”‚           â”‚
+                   â”‚           â”‚           â””â”€â–º loot: collect â”€â–º encrypt â”€â–º POST :10013/loot
+                   â”‚           â””â”€ installs guardian + payload into System32
+                   â””â”€ elevates, silences Defender, maps stage 2 in memory
 
  pull server (nginx :10013, X-RBH-Key gate)
    /manifest.txt, /rbh-<build>/{stage1,stage2}.bin, host.exe, payload.dll,
    collector.exe, POST /loot/...
- panel (Flask, /panel)   ── operator UI: builds, binders, loot, settings, rotate
- rotation (daily timer)  ── rebuild + publish + manifest + gate + prune
+ panel (Flask, /panel)   â”€â”€ operator UI: builds, binders, loot, settings, rotate
+ rotation (daily timer)  â”€â”€ rebuild + publish + manifest + gate + prune
  sliver (:8888 C2, :31337 operator)
 ```
 
@@ -39,14 +39,14 @@ Two delivery vehicles, same chain:
 
 ### Binder (`src/binder/`)
 - Overlay layout: `[bridge PE][decoy bytes][padding][BinderMeta 560]`.
-- On run: reads its own overlay (bounds-checked) → drops the decoy to
-  `%TEMP%` and opens it (the document the victim expected) → deletes the temp
-  copy after handoff → pulls `stage1.bin` through the key gate → strips the
-  `OLL2` magic → manual-maps stage 1 into its own process
-  (validate → commit → relocate → imports → handoff → protect → TLS → launch
-  on a new thread) → writes the stage context into the mapped image's DOS
-  slot `0x18` → waits.
-- Filename is RTLO-mangled (`Invoice‮fdp.exe` renders as `Invoiceexe.pdf`).
+- On run: reads its own overlay (bounds-checked) â†’ drops the decoy to
+  `%TEMP%` and opens it (the document the victim expected) â†’ deletes the temp
+  copy after handoff â†’ pulls `stage1.bin` through the key gate â†’ strips the
+  `OLL2` magic â†’ manual-maps stage 1 into its own process
+  (validate â†’ commit â†’ relocate â†’ imports â†’ handoff â†’ protect â†’ TLS â†’ launch
+  on a new thread) â†’ writes the stage context into the mapped image's DOS
+  slot `0x18` â†’ waits.
+- Filename is RTLO-mangled (`Invoiceâ€®fdp.exe` renders as `Invoiceexe.pdf`).
 - Campaign values come from encoded blobs baked at build time
   (`binder_strings.cpp`, rewritten by `tools/set_strings.py`).
 
@@ -54,16 +54,16 @@ Two delivery vehicles, same chain:
 Two modes: **mapped** (binder/stager wrote the context into the DOS slot) or
 **file** (operator run with `--rbh-run=<token>`).
 
-1. **Launch gate** — no token, no run. The token is the daily value from the
+1. **Launch gate** â€” no token, no run. The token is the daily value from the
    manifest; the elevated re-entry inherits it via `RBH_RUN_TOKEN`.
-2. **VM gate** (`vm_check.cpp`) — CPUID hypervisor vendor, BIOS/system
+2. **VM gate** (`vm_check.cpp`) â€” CPUID hypervisor vendor, BIOS/system
    manufacturer, disk enum, VM-tooling scan. A guest exits silently before
    any network or write. Operator skip: `C:\Windows\rbh.flag`.
-3. **Elevation** (method 82 only) — plants a copy of itself as `Active.exe`
+3. **Elevation** (method 82 only) â€” plants a copy of itself as `Active.exe`
    in a writable PATH dir, then drives the cleanmgr COM hijack
    (`InvokeAdminHelper`); cleanmgr auto-elevates and spawns the plant. The
    elevated copy re-runs stage 1 from the top with no arguments.
-4. **Defender silence** — exclusions + `Notification_Suppress` in both
+4. **Defender silence** â€” exclusions + `Notification_Suppress` in both
    hives, then a **read-back gate**: no verified exclusion, no install.
 5. **Pull stage 2** through the gate (retry ladder 5/15/30 s), map it in
    memory, run it on a thread. Stage 1 waits `INFINITE` on that thread; the
@@ -75,7 +75,7 @@ then:
 
 1. Pulls `host.exe` (guardian) and `payload.dll` through the gate; validates
    both as PE64 before the first write.
-2. **Writes the payload DLL first, guardian second** — a partial install
+2. **Writes the payload DLL first, guardian second** â€” a partial install
    can never leave an activation binary without its module.
 3. Registers the scheduled task `Runtime Broker` (hidden, boot + logon) and
    launches the guardian with a ready-event handshake.
@@ -83,9 +83,9 @@ then:
 
 ### Guardian (`src/guardian/`)
 - Persistence: the scheduled task. One **global** mutex
-  (`Global\<prefix><volumeSerial>`) — `ERROR_ALREADY_EXISTS` exits; there is
+  (`Global\<prefix><volumeSerial>`) â€” `ERROR_ALREADY_EXISTS` exits; there is
   no local fallback, so two guardians can never run.
-- Heartbeat watchdog: 60 s without a payload signal = dead DLL → relaunch
+- Heartbeat watchdog: 60 s without a payload signal = dead DLL â†’ relaunch
   (30 s backoff between failed reloads).
 
 ### Payload (`src/payload/`)
@@ -109,17 +109,14 @@ One collection per infection, strictly after install:
 5. POST `/loot/<build>/<volserial>/<stamp>` through the same gate.
 6. Delete the zip; zero every buffer.
 
-**Panel-side offload:** when `FIREBASE_PROJECT` + `FIREBASE_SA` are set in
-`campaign.conf`, the panel stores each uploaded blob in Firestore (chunked,
-1 MiB doc limit) and deletes the VPS copy; listings and downloads read from
-Firestore. Without them, blobs stay local (previous behaviour).
+**Panel-side offload:** when `FIREBASE_BUCKET` (Storage, preferred) or `FIREBASE_PROJECT` (Firestore, chunked) + `FIREBASE_SA` are set in `campaign.conf`, the panel stores each uploaded blob remotely and deletes the VPS copy; listings and downloads read from there. Without them, blobs stay local (previous behaviour).
 
-**Panel exposure:** `/panel` is loopback-only in nginx — reach it through an
+**Panel exposure:** `/panel` is loopback-only in nginx â€” reach it through an
 SSH tunnel: `ssh -N -L 10013:127.0.0.1:10013 root@<vps>` then
 `http://127.0.0.1:10013/panel`. The pull server and loot upload stay public
 (key-gated).
 
-The collector itself (`C:\Users\procat\Documents\stealer try` — its own
+The collector itself (`C:\Users\procat\Documents\stealer try` â€” its own
 repo) does the harvesting: chromium/firefox/discord/minecraft/roblox/steam/
 telegram/wallets/vss, zips to `steal_<stamp>.zip`. **Its logic is untouched
 by this repo**; the pipe only delivers.
@@ -133,7 +130,7 @@ by this repo**; the pipe only delivers.
 | **nginx :10013** | artifact + manifest + loot routes, all behind `X-RBH-Key`; `/panel` proxies to Flask |
 | **panel :8080** (behind nginx) | dashboard (build, token, one-liner), builds, binders (build + download), loot (machines, decrypt-on-download), settings, rotate |
 | **sliver** | :8888 beacon listener, :31337 multiplayer (operator client) |
-| **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key → rebuild → publish → manifest → gate re-render → prune (48 h builds, 7 d loot) |
+| **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key â†’ rebuild â†’ publish â†’ manifest â†’ gate re-render â†’ prune (48 h builds, 7 d loot) |
 
 Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.loot`
 (+ `.name` cache). Ciphertext at rest; the panel decrypts per request.
@@ -149,8 +146,8 @@ Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.lo
   pulls 403.
 
 ### The kit
-One zip (222 MB). Fresh box: extract → `sudo bash setup.sh` → open
-10013/8888/31337 → GitHub `base=`/`c2.txt`. Setup installs the toolchain +
+One zip (222 MB). Fresh box: extract â†’ `sudo bash setup.sh` â†’ open
+10013/8888/31337 â†’ GitHub `base=`/`c2.txt`. Setup installs the toolchain +
 MSVC sysroot, nginx, sliver (restored state), panel, builds the first set,
 arms the timer. Panel password: `Praserat`.
 
@@ -161,11 +158,11 @@ arms the timer. Panel password: `Praserat`.
 | claim | evidence |
 |---|---|
 | Full chain, one-liner | live sessions on repeated clean installs |
-| Full chain, binder | RTLO exe → session, on the same chain |
-| Loot pipe end to end | collector pull → collect → encrypt → POST 201 → panel decrypts → name from Discord |
+| Full chain, binder | RTLO exe â†’ session, on the same chain |
+| Loot pipe end to end | collector pull â†’ collect â†’ encrypt â†’ POST 201 â†’ panel decrypts â†’ name from Discord |
 | Key gate | 403 without/with wrong key, 200 with `prase-key` |
 | Daily rotation | timer armed; rotate produces new build + token + manifest |
-| Clean-room install | kit → fresh Ubuntu → hands-off → working, three times |
+| Clean-room install | kit â†’ fresh Ubuntu â†’ hands-off â†’ working, three times |
 | Single-instance mutex | global-only, no fallback (audit-fixed) |
 | Audit | 16 C++ + panel fixes applied; builds clean `/W4 /permissive-` |
 
@@ -174,44 +171,44 @@ arms the timer. Panel password: `Praserat`.
 ## 5. To-do
 
 ### High value
-- [ ] **Reboot / logon persistence test** — reboot the host and confirm the
+- [ ] **Reboot / logon persistence test** â€” reboot the host and confirm the
       `Runtime Broker` task fires the guardian at logon, the beacon
       re-registers, and the mutex keeps one instance across boots.
-- [ ] **VM rejection proof** — the anti-VM gate is compiled in but has never
+- [ ] **VM rejection proof** â€” the anti-VM gate is compiled in but has never
       been *observed* refusing a real guest (only bare-metal-pass is proven).
-      Run in the VM without `C:\Windows\rbh.flag` → expect total silence
-      (no plant, no pulls, no session); with the flag → full chain.
+      Run in the VM without `C:\Windows\rbh.flag` â†’ expect total silence
+      (no plant, no pulls, no session); with the flag â†’ full chain.
 - [ ] **Stage 2 runs twice per infection** (spotted in nginx logs: two full
       pull sequences). Harmless with the mutex and atomic writes, but it's a
-      real anomaly — find whether it's stage 1's retry or the elevation
+      real anomaly â€” find whether it's stage 1's retry or the elevation
       re-entry double-running.
 
 ### Medium
-- [ ] **Stager decision** — `build.sh` never builds `stager.exe`, so the
+- [ ] **Stager decision** â€” `build.sh` never builds `stager.exe`, so the
       `/s` route and `current.exe` symlink are dead weight (audit M5).
       Either build the stager into rotation or drop both.
-- [ ] **Elevation plant cleanup** — `Active.exe` lingers in the PATH dir
+- [ ] **Elevation plant cleanup** â€” `Active.exe` lingers in the PATH dir
       after elevation (file locked while the elevated copy runs; stage 2's
       `ExitProcess` kills the process before self-cleanup). A stage-2 delete
       on install would close it.
-- [ ] **Panel hardening** (audit M3/L10/L11) — the panel serves the pull key
+- [ ] **Panel hardening** (audit M3/L10/L11) â€” the panel serves the pull key
       and operator cfg over plain HTTP, runs as root, and uses the Werkzeug
       dev server. TLS at nginx, a service user, gunicorn, CSRF tokens,
       login rate limit.
-- [ ] **exe binder decoy type** — `gen_build_resources.py --type`
+- [ ] **exe binder decoy type** â€” `gen_build_resources.py --type`
       already carries the per-type pattern; add the icon + resource set.
-- [x] **jar binder** — real Fabric mod jar: a decoy-derived loader class
+- [x] **jar binder** â€” real Fabric mod jar: a decoy-derived loader class
       (`<modid>.core.Bootstrap`, implements `ModInitializer`) decrypts the
       embedded bridge and runs it; merges into a real mod's
-      `fabric.mod.json` when a decoy is uploaded. Fabric only — Forge
+      `fabric.mod.json` when a decoy is uploaded. Fabric only â€” Forge
       support is dropped by design (extra attack surface, no payoff).
 
 ### Low / when needed
-- [ ] **Stealer logic refresh** — new sources land in the collector's own
+- [ ] **Stealer logic refresh** â€” new sources land in the collector's own
       repo; the delivery pipe needs no change.
-- [ ] `kVmSkipFlag` slot widening — only matters if the skip-flag name ever
+- [ ] `kVmSkipFlag` slot widening â€” only matters if the skip-flag name ever
       changes from `rbh.flag`.
-- [ ] Defender re-enable after self-tests — Tamper Protection blocks it from
+- [ ] Defender re-enable after self-tests â€” Tamper Protection blocks it from
       a session; reboot restores real-time protection. The wipe block in
       `OPERATING.md` covers the rest.
 
