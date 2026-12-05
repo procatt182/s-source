@@ -12,6 +12,11 @@
 // writes this structure into the mapped stage image's DOS slot and stage 1
 // reads it back with its own definition. Layout drift = corrupted handoff.
 #include <stddef.h>
+
+// Loot-path blobs (defined in binder_strings.cpp, baked by set_strings.py).
+extern const BYTE kBinderLootPath[64];
+extern const BYTE kBinderLootHelperPath[82];
+
 typedef struct BinderStageContext {
     WCHAR baseUrl[256];
     WCHAR pullKey[128];

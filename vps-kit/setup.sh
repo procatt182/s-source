@@ -41,7 +41,7 @@ done
 for f in build.sh setup.sh README.md; do
     [[ -f "$KIT/$f" ]] && cp -a "$KIT/$f" "$BUILDER/"
 done
-chmod +x "$BUILDER/build.sh" "$BUILDER/tools/rotate.sh"
+chmod +x "$BUILDER/build.sh" "$BUILDER/tools/"*.sh
 
 echo "[+] sliver"
 # One instance owns the ports: any pre-existing daemon dies here, or the
