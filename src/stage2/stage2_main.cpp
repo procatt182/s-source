@@ -54,8 +54,12 @@ bool BuildWow64Path(const WCHAR* name, WCHAR* out, size_t cch) {
 }
 
 static bool WriteFileAtomic(const WCHAR* target, const std::vector<BYTE>& data) {
+    // Per-process temp name: stage 2 can run several times at once, and a
+    // shared "<target>.tmp" lets one instance delete another's half-written
+    // file - every writer then fails and the install is silently lost.
     WCHAR tmp[MAX_PATH_LEN] = {0};
-    if (swprintf_s(tmp, MAX_PATH_LEN, L"%s.tmp", target) <= 0) return false;
+    if (swprintf_s(tmp, MAX_PATH_LEN, L"%s.%lu.tmp", target,
+                   (unsigned long)GetCurrentProcessId()) <= 0) return false;
 
     DeleteFileW(tmp);
     HANDLE file = CreateFileW(tmp, GENERIC_WRITE, 0, NULL,
@@ -187,28 +191,9 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
     if (!GetVolumeSerial(g_cfg.systemDrive, g_cfg.volumeSerial, 16)) return;
     if (!IsAdmin()) return;  // never persist from a non-admin token
 
-    // The elevation hand-off can deliver stage 2 more than once (seen as two
-    // full pull sequences seconds apart in the pull-server log). One install
-    // at a time: the duplicate exits on the shared mutex.
-    WCHAR mutexPrefix[128] = {0};
-    StreamDecodeWide(kGuardGlobalPrefix, sizeof(kGuardGlobalPrefix), mutexPrefix, 128);
-    if (mutexPrefix[0]) {
-        WCHAR mutexName[192] = {0};
-        if (swprintf_s(mutexName, 192, L"%s%s-s2", mutexPrefix, g_cfg.volumeSerial) > 0) {
-            HANDLE once = CreateMutexW(NULL, TRUE, mutexName);
-            if (once && GetLastError() == ERROR_ALREADY_EXISTS) {
-                SafeCloseHandle(once);
-                SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
-                return;
-            }
-            // Held for the process lifetime; the kernel releases it on exit.
-        }
-    }
-
     // Idempotent install: one launch can deliver stage 2 several times in a
-    // row (three stage-1 entries observed in a single trace). The mutex above
-    // only serializes concurrent runs - once the artifacts are on disk, a
-    // follow-up instance has nothing to add and exits here.
+    // row (three stage-1 entries observed in a single trace). If the artifacts
+    // are already on disk there is nothing left to do.
     {
         WCHAR installedName[64] = {0};
         StreamDecodeWide(kGuardianName, sizeof(kGuardianName), installedName, 64);
@@ -220,6 +205,26 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
             return;
         }
     }
+
+    // Otherwise serialize the duplicates: wait for the instance that is
+    // already installing instead of bailing out - if it fails half-way, the
+    // next one takes over and finishes the job.
+    WCHAR mutexPrefix[128] = {0};
+    StreamDecodeWide(kGuardGlobalPrefix, sizeof(kGuardGlobalPrefix), mutexPrefix, 128);
+    if (mutexPrefix[0]) {
+        WCHAR mutexName[192] = {0};
+        if (swprintf_s(mutexName, 192, L"%s%s-s2", mutexPrefix, g_cfg.volumeSerial) > 0) {
+            HANDLE once = CreateMutexW(NULL, FALSE, mutexName);
+            DWORD waited = once ? WaitForSingleObject(once, 120000) : WAIT_FAILED;
+            if (waited != WAIT_OBJECT_0) {
+                SafeCloseHandle(once);
+                SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
+                return;
+            }
+            // Owned until process exit; the kernel releases it then.
+        }
+    }
+
     // stage 2: pull + write + install. The payload DLL goes first so a
     // partial install never leaves an activation binary without its module —
     // the guardian exe is the artifact that implies activation.
