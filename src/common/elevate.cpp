@@ -399,7 +399,11 @@ bool PlantFromMemory(const BYTE* pe, SIZE_T cb, const WCHAR* volume) {
     }
 
     bool launched = InvokeAdminHelper(cleanVolume);
-    if (createdHere) DeleteFileW(planted);
+    // On success the plant is left in place: cleanmgr starts the elevated copy
+    // asynchronously, and deleting the file here races it - the child then
+    // never starts and the whole chain silently does nothing. Stage 2 removes
+    // the plant once the install is complete (RemoveElevationPlant).
+    if (!launched && createdHere) DeleteFileW(planted);
     return launched;
 }
 

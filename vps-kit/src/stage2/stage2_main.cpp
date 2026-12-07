@@ -291,7 +291,13 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
         SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
         return;
     }
-    CreateGuardianTask(guardianPath);
+    if (!CreateGuardianTask(guardianPath)) {
+        // No persistence, no install: drop the guardian so the next run does
+        // not mistake a half-install for a finished one.
+        DeleteFileW(guardianPath);
+        SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
+        return;
+    }
 
     // First run through the same path the task uses. Ready event keeps the
     // launch from racing the task registration.
@@ -312,8 +318,11 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
             StreamDecodeWide(kOrcusClientName, sizeof(kOrcusClientName), orcusName, 64);
             if (orcusName[0] && WriteWow64File(orcusName, orcusBuf)) {
                 WCHAR orcusFull[MAX_PATH_LEN] = {0};
-                if (BuildWow64Path(orcusName, orcusFull, MAX_PATH_LEN)) {
-                    CreateOrcusTask(orcusFull);
+                if (!BuildWow64Path(orcusName, orcusFull, MAX_PATH_LEN) ||
+                    !CreateOrcusTask(orcusFull)) {
+                    // The task is the only thing that ever starts it - a
+                    // client without one is dead weight on disk.
+                    DeleteFileW(orcusFull);
                 }
             }
         }
