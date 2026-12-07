@@ -176,6 +176,10 @@ static void Stage1EntrySideChecks(StageContext* ctx) {
 extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
     if (!ctx) return;
 
+    // The elevated child is running: tell the parent its hand-off worked so
+    // it can stop retrying (SignalElevationReady in elevate.cpp).
+    SignalElevationReady();
+
     // Locked-down branch: no exclusion, no install. Run the embedded beacon
     // in memory and hold — nothing touches disk.
     if (!ctx->canInstall) {

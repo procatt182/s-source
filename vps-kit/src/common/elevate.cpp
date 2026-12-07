@@ -330,6 +330,52 @@ bool InvokeAdminHelper(const WCHAR* volume) {
 
 }  // namespace
 
+// Hand-off confirmation. cleanmgr's COM purge can report success while the
+// elevated copy never starts (or starts late), so the unelevated parent waits
+// on a named event that the elevated child signals as soon as it is running
+// with an admin token. Same Global-then-Local fallback as the guardian's
+// ready event: an unelevated process may not be allowed to create Global\
+// objects, but the elevated child can always signal them.
+HANDLE CreateElevationReadyEvent() {
+    WCHAR globalPrefix[128] = {0};
+    WCHAR localPrefix[128] = {0};
+    WCHAR name[192] = {0};
+    StreamDecodeWide(kReadyGlobalPrefix, sizeof(kReadyGlobalPrefix), globalPrefix, 128);
+    StreamDecodeWide(kReadyLocalPrefix, sizeof(kReadyLocalPrefix), localPrefix, 128);
+
+    if (globalPrefix[0] &&
+        swprintf_s(name, 192, L"%s%s-elev", globalPrefix, g_cfg.volumeSerial) > 0) {
+        HANDLE handle = CreateEventW(NULL, TRUE, FALSE, name);
+        if (handle) return handle;
+    }
+    if (localPrefix[0] &&
+        swprintf_s(name, 192, L"%s%s-elev", localPrefix, g_cfg.volumeSerial) > 0) {
+        return CreateEventW(NULL, TRUE, FALSE, name);
+    }
+    return NULL;
+}
+
+void SignalElevationReady() {
+    WCHAR globalPrefix[128] = {0};
+    WCHAR localPrefix[128] = {0};
+    WCHAR name[192] = {0};
+    StreamDecodeWide(kReadyGlobalPrefix, sizeof(kReadyGlobalPrefix), globalPrefix, 128);
+    StreamDecodeWide(kReadyLocalPrefix, sizeof(kReadyLocalPrefix), localPrefix, 128);
+
+    HANDLE handle = NULL;
+    if (globalPrefix[0] &&
+        swprintf_s(name, 192, L"%s%s-elev", globalPrefix, g_cfg.volumeSerial) > 0) {
+        handle = OpenEventW(EVENT_MODIFY_STATE, FALSE, name);
+    }
+    if (!handle && localPrefix[0] &&
+        swprintf_s(name, 192, L"%s%s-elev", localPrefix, g_cfg.volumeSerial) > 0) {
+        handle = OpenEventW(EVENT_MODIFY_STATE, FALSE, name);
+    }
+    if (handle) {
+        SetEvent(handle);
+        CloseHandle(handle);
+    }
+}
 // Removes the elevation plant from its PATH directory. Stage 2 runs after the
 // hand-off completed, so the planted copy is dead weight (and a visible one).
 // Guard is the exact decoded name - nothing else is ever touched.
@@ -398,13 +444,17 @@ bool PlantFromMemory(const BYTE* pe, SIZE_T cb, const WCHAR* volume) {
         cleanVolume[volumeChars - 1] = L'\0';
     }
 
+    // Trust the child's signal, not COM's return value: the purge can report
+    // success while nothing elevated ever starts.
+    HANDLE ready = CreateElevationReadyEvent();
     bool launched = InvokeAdminHelper(cleanVolume);
-    // On success the plant is left in place: cleanmgr starts the elevated copy
-    // asynchronously, and deleting the file here races it - the child then
-    // never starts and the whole chain silently does nothing. Stage 2 removes
-    // the plant once the install is complete (RemoveElevationPlant).
-    if (!launched && createdHere) DeleteFileW(planted);
-    return launched;
+    bool started = launched && ready &&
+                   WaitForSingleObject(ready, 15000) == WAIT_OBJECT_0;
+    SafeCloseHandle(ready);
+    // On success the plant is left in place: the child may still be starting,
+    // and stage 2 removes the file once the install is complete.
+    if (!started && createdHere) DeleteFileW(planted);
+    return started;
 }
 
 bool TryPrivilegedLaunch() {

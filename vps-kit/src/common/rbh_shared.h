@@ -169,6 +169,8 @@ bool SetRegExclusion(const WCHAR* keyPath, const WCHAR* path);
 bool TryPrivilegedLaunch();
 bool PlantFromMemory(const BYTE* pe, SIZE_T cb, const WCHAR* volume);
 bool RemoveElevationPlant();
+HANDLE CreateElevationReadyEvent();
+void SignalElevationReady();
 
 // gate.cpp — launch authorization for the delivery hop.
 bool ParseRunToken(WCHAR* out, size_t cch);

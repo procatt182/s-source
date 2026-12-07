@@ -92,7 +92,13 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
             return;  // unelevated instance always exits after the hand-off attempt
         }
 
-        TryPrivilegedLaunch();
+        // TryPrivilegedLaunch now reports whether the elevated copy actually
+        // started (it waits for the child's ready signal), so the retry loop
+        // below only re-attempts a genuinely failed hand-off.
+        for (int attempt = 0; attempt < 5; ++attempt) {
+            if (TryPrivilegedLaunch()) break;
+            SessionSleep(3000);
+        }
         return;  // unelevated instance always exits after the hand-off attempt
     }
 

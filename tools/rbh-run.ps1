@@ -9,9 +9,7 @@
 param(
     [string]$Distro = 'Ubuntu',
     [string]$Stage1Source = '/opt/rbh-builder/out/stage1.exe',
-    # Inside the repo on purpose: the bench folder is a Defender exclusion,
-    # the temp dir is not - a fresh stage1.exe there gets quarantined.
-    [string]$WorkDir = (Join-Path $PSScriptRoot '..\.rbh-run'),
+    [string]$WorkDir = (Join-Path $env:TEMP 'rbh-run'),
     [switch]$NoLaunch
 )
 
