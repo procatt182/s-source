@@ -1,38 +1,67 @@
 {% extends "base.html" %}
-{% block title %}RBH - loot{% endblock %}
+{% block title %}prase rat - loot{% endblock %}
 {% block main %}
 
-<div class="card">
-    <h2>Loot <span class="muted" style="font-size:12px; text-transform:none">ciphertext at rest - decrypted only on download</span></h2>
-    {% if gofile_active %}
-    <div class="flash" style="margin-bottom:14px">
-        Blobs are stored on <strong>gofile.io</strong>.
-        {% if gofile_password %}<span class="kv" style="margin-top:6px"><span class="k">gofile password</span><span class="v">{{ gofile_password }}
-            <button class="ghost small" data-copy="{{ gofile_password }}">copy</button></span></span>{% endif %}
+<div class="page-head">
+    <div>
+        <h1>Loot</h1>
+        <div class="sub">ciphertext at rest - decrypted only on download</div>
     </div>
-    {% endif %}
+    <div class="actions"><span class="badge">{{ machines | length }} machine{{ 's' if machines | length != 1 }}</span></div>
+</div>
+
+{% if gofile_active %}
+<div class="card" style="border-color: rgba(255, 143, 163, .3)">
+    <div class="kv">
+        <span class="k">storage</span>
+        <span class="v">gofile.io
+            {% if gofile_password %}
+            &nbsp; <span class="k">folder password</span> <span class="secret">{{ gofile_password }}</span>
+            <button class="ghost small" data-copy="{{ gofile_password }}">copy</button>
+            {% endif %}
+        </span>
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
     {% if not machines %}
-        <div class="empty">Nothing collected yet. The pipe uploads after the first install on a machine.</div>
+        <div class="empty">
+            <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="32" cy="35" r="21" fill="none" stroke="#a998a4" stroke-width="2"/><ellipse cx="32" cy="41" rx="10.5" ry="7.5" fill="none" stroke="#a998a4" stroke-width="2"/><circle cx="23" cy="31" r="2" fill="#a998a4"/><circle cx="41" cy="31" r="2" fill="#a998a4"/></svg>
+            Nothing collected yet. The pipe uploads after the first install on a machine.
+        </div>
     {% endif %}
     {% for m in machines %}
     <div class="lootbuild">
         <h3>
             {% if m.name %}{{ m.name }} <span class="muted">({{ m.serial }})</span>{% else %}Machine {{ m.serial }}{% endif %}
-            <span class="muted" style="font-weight:400">- {{ m.count }} blob{{ 's' if m.count != 1 }}, {{ (m.total / 1024) | round(1) }} KB, last {{ m.when }}</span>
+            <span class="badge">{{ m.count }} blob{{ 's' if m.count != 1 }}</span>
+            <span class="badge">{{ (m.total / 1024) | round(1) }} KB</span>
+            <span class="muted" style="font-weight:400; font-size:12px">last {{ m.when }}</span>
         </h3>
         {% for b in m.builds %}
         <div style="margin:6px 0 14px 12px">
-            <span class="badge">{{ b.build }}</span> <span class="muted">{{ (b.size / 1024) | round(1) }} KB</span>
+            <span class="badge accent">{{ b.build }}</span> <span class="muted">{{ (b.size / 1024) | round(1) }} KB</span>
+            <div class="table-wrap" style="margin-top:8px">
             <table>
                 <tr><th>stamp</th><th>size</th><th></th></tr>
                 {% for name, size, mtime in b.blobs %}
                 <tr>
                     <td class="mono">{{ name.replace('.loot','') }}</td>
                     <td>{{ (size / 1024) | round(1) }} KB</td>
-                    <td><a class="btn ghost small" href="{{ url_for('loot_download', build=b.build, serial=m.serial, stamp=name.replace('.loot','')) }}">download (decrypted)</a></td>
+                    <td style="text-align:right; white-space:nowrap">
+                        <a class="btn ghost small" href="{{ url_for('loot_download', build=b.build, serial=m.serial, stamp=name.replace('.loot','')) }}">download (decrypted)</a>
+                        {% if session.get('role') == 'admin' %}
+                        <form method="post" action="{{ url_for('loot_delete', build=b.build, serial=m.serial, stamp=name.replace('.loot','')) }}" style="display:inline" data-confirm="Delete loot {{ name }} from {{ m.serial }}?">
+                            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                            <button class="danger small">delete</button>
+                        </form>
+                        {% endif %}
+                    </td>
                 </tr>
                 {% endfor %}
             </table>
+            </div>
         </div>
         {% endfor %}
     </div>
@@ -40,7 +69,7 @@
 </div>
 
 <div class="card">
-    <h2>Decrypt a downloaded blob</h2>
+    <div class="card-head"><h2>Decrypt a downloaded blob</h2></div>
     <span class="muted">Download the <span class="mono">.loot</span> file from gofile (the password above opens the folder), upload it here, and get the decrypted zip back.</span>
     <form method="post" action="{{ url_for('loot_decrypt') }}" enctype="multipart/form-data" class="stacked" style="margin-top:12px">
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">

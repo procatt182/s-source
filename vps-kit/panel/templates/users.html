@@ -1,18 +1,25 @@
 {% extends "base.html" %}
-{% block title %}RBH - users{% endblock %}
+{% block title %}prase rat - users{% endblock %}
 {% block main %}
 
+<div class="page-head">
+    <div>
+        <h1>Users</h1>
+        <div class="sub">admin sees everything - operator sees binders + loot</div>
+    </div>
+</div>
+
 <div class="card">
-    <h2>Users <span class="muted" style="font-size:12px; text-transform:none">admin sees everything - operator sees binders + loot</span></h2>
+    <div class="table-wrap">
     <table>
         <tr><th>user</th><th>role</th><th></th></tr>
         {% for name, u in users.items() %}
         <tr>
             <td class="mono">{{ name }}{% if name == me %} <span class="badge accent">you</span>{% endif %}</td>
             <td><span class="badge {{ 'accent' if u.role == 'admin' else '' }}">{{ u.role }}</span></td>
-            <td>
+            <td style="text-align:right">
                 {% if name != me %}
-                <form method="post" style="display:inline">
+                <form method="post" style="display:inline" data-confirm="Remove user {{ name }}?">
                     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
                     <input type="hidden" name="action" value="delete">
                     <input type="hidden" name="username" value="{{ name }}">
@@ -23,21 +30,22 @@
         </tr>
         {% endfor %}
     </table>
+    </div>
 </div>
 
 <div class="card">
-    <h2>Add user</h2>
+    <div class="card-head"><h2>Add user</h2></div>
     <form method="post" class="stacked" data-once>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <input type="hidden" name="action" value="add">
         <div class="grid">
             <div>
                 <label for="un">username</label>
-                <input id="un" type="text" name="username" required>
+                <input id="un" type="text" name="username" required autocomplete="off">
             </div>
             <div>
                 <label for="up">password</label>
-                <input id="up" type="password" name="password" required>
+                <input id="up" type="password" name="password" required autocomplete="new-password">
             </div>
             <div>
                 <label for="ur">role</label>

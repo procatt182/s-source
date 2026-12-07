@@ -31,3 +31,8 @@ node_modules/
 # --- OS junk ------------------------------------------------------------------
 Thumbs.db
 desktop.ini
+__pycache__/
+*.pyc
+# --- runtime output / oversized payloads -------------------------------
+downloads/
+vps-kit/orcus/server/

@@ -1,11 +1,19 @@
 {% extends "base.html" %}
-{% block title %}RBH - binders{% endblock %}
+{% block title %}prase rat - binders{% endblock %}
 {% block main %}
 
+<div class="page-head">
+    <div>
+        <h1>Binders</h1>
+        <div class="sub">wrap the chain in a decoy the victim will actually open</div>
+    </div>
+    <div class="actions">
+        {% if build %}<span class="badge accent">{{ build }}</span>{% else %}<span class="badge bad">no build</span>{% endif %}
+    </div>
+</div>
+
 <div class="card">
-    <h2>Build a binder
-        {% if build %}<span class="badge">{{ build }}</span>{% else %}<span class="badge bad">no build</span>{% endif %}
-    </h2>
+    <div class="card-head"><h2>Build a binder</h2></div>
     {% if not build %}
         <div class="empty">No published build - hit rotate on the dashboard first.</div>
     {% else %}
@@ -18,7 +26,7 @@
             </div>
             <details class="advanced">
                 <summary>advanced - override detection</summary>
-                <div class="grid">
+                <div class="grid tight">
                     <div>
                         <label for="type">type</label>
                         <select id="type" name="type">
@@ -43,7 +51,7 @@
 
     {% if error %}<div class="flash bad" style="margin-top:14px">{{ error }}</div>{% endif %}
     {% if success is defined and success %}
-        <div class="flash ok" style="margin-top:14px">
+        <div class="flash ok" style="margin-top:14px; display:block">
             <div><strong>binder ready</strong></div>
             <div class="kv" style="margin-top:8px">
                 <span class="k">renders as</span><span class="v">{{ result_rendered }}</span>
@@ -64,10 +72,11 @@
 </div>
 
 <div class="card">
-    <h2>Packaged binders</h2>
+    <div class="card-head"><h2>Packaged binders</h2></div>
     {% if not builds %}
         <div class="empty">nothing packaged yet</div>
     {% else %}
+        <div class="table-wrap">
         <table>
             <tr><th>renders as</th><th>real name</th><th>build</th><th>size</th><th></th></tr>
             {% for b in builds %}
@@ -76,13 +85,20 @@
                 <td class="mono">{{ b.file }}</td>
                 <td class="mono">{{ b.build }}</td>
                 <td>{{ '%.1f MB' | format(b.size / 1048576) }}</td>
-                <td>
+                <td style="text-align:right; white-space:nowrap">
                     <a class="btn small" href="{{ url_for('binders_download_zip', build=b.build, fname=b.file) }}">download (zip)</a>
                     <a class="btn ghost small" href="{{ url_for('binders_download', build=b.build, fname=b.file) }}">raw</a>
+                    {% if session.get('role') == 'admin' %}
+                    <form method="post" action="{{ url_for('binders_delete', build=b.build, fname=b.file) }}" style="display:inline" data-confirm="Delete binder {{ b.file }}?">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                        <button class="danger small">delete</button>
+                    </form>
+                    {% endif %}
                 </td>
             </tr>
             {% endfor %}
         </table>
+        </div>
     {% endif %}
 </div>
 

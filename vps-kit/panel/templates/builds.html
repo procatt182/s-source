@@ -1,9 +1,16 @@
 {% extends "base.html" %}
-{% block title %}RBH - builds{% endblock %}
+{% block title %}prase rat - builds{% endblock %}
 {% block main %}
 
+<div class="page-head">
+    <div>
+        <h1>Builds</h1>
+        <div class="sub">every artifact set published to the pull server</div>
+    </div>
+    <div class="actions"><span class="badge">{{ builds | length }} total</span></div>
+</div>
+
 <div class="card">
-    <h2>Published builds <span class="muted" style="font-size:12px; text-transform:none">{{ builds | length }} total</span></h2>
     {% if not builds %}
         <div class="empty">no builds published</div>
     {% else %}
@@ -13,15 +20,17 @@
                 <span class="mono">{{ b.name }}</span> &nbsp;·&nbsp; {{ b.when }} &nbsp;·&nbsp;
                 {{ '%.1f MB' | format(b.total / 1048576) }}
             </summary>
+            <div class="table-wrap">
             <table>
                 {% for fname, size in b.files %}
                 <tr>
                     <td class="mono">{{ fname }}</td>
                     <td class="muted">{{ '%.1f KB' | format(size / 1024) }}</td>
-                    <td><a class="btn ghost small" href="{{ url_for('download', name=b.name, fname=fname) }}">download</a></td>
+                    <td style="text-align:right"><a class="btn ghost small" href="{{ url_for('download', name=b.name, fname=fname) }}">download</a></td>
                 </tr>
                 {% endfor %}
             </table>
+            </div>
         </details>
         {% endfor %}
     {% endif %}

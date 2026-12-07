@@ -48,7 +48,7 @@ CFLAGS=(
     /D"_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
 )
 
-COMMON_SOURCES=(encoded_strings gate vm_check process session defender network pe_check persistence elevate pe_map cfg_thunk)
+COMMON_SOURCES=(encoded_strings gate vm_check av_check process session defender network pe_check persistence elevate pe_map cfg_thunk)
 
 COMMON_OBJECTS=()
 for s in "${COMMON_SOURCES[@]}"; do

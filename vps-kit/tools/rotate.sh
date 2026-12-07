@@ -57,10 +57,6 @@ if [[ -f "$ROOT/base/collector.exe" ]]; then
 else
     LOOT_ARG=()
 fi
-if [[ -f "$ROOT/out/stager.exe" ]]; then
-    cp -f "$ROOT/out/stager.exe" "$OUT/"
-    ln -sfn "$OUT/stager.exe" "$PAYLOAD/current.exe"
-fi
 
 python3 "$ROOT/tools/write_manifest.py" \
     --build-id "$BUILD_ID" --launch "$LAUNCH" "${LOOT_ARG[@]}" \

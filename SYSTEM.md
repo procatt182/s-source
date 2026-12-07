@@ -197,11 +197,12 @@ arms the timer. Panel password: `Praserat`.
       login rate limit.
 - [ ] **exe binder decoy type** â€” `gen_build_resources.py --type`
       already carries the per-type pattern; add the icon + resource set.
-- [x] **jar binder** â€” real Fabric mod jar: a decoy-derived loader class
-      (`<modid>.core.Bootstrap`, implements `ModInitializer`) decrypts the
-      embedded bridge and runs it; merges into a real mod's
-      `fabric.mod.json` when a decoy is uploaded. Fabric only â€” Forge
-      support is dropped by design (extra attack surface, no payoff).
+- [x] **jar binder** - real Fabric mod jar: the loader is merged into one of the
+      decoy's own entrypoint classes with ASM (no new class entries, no
+      `fabric.mod.json` change), the bridge is ChaCha20-encrypted and appended
+      to an existing asset, and the injected call runs it from the mod's own
+      init. Fabric only - Forge support is dropped by design (extra attack
+      surface, no payoff).
 
 ### Low / when needed
 - [ ] **Stealer logic refresh** â€” new sources land in the collector's own

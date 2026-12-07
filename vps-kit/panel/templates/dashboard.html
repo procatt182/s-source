@@ -1,51 +1,71 @@
 {% extends "base.html" %}
-{% block title %}RBH - dashboard{% endblock %}
+{% block title %}prase rat - dashboard{% endblock %}
 {% block main %}
+
+<div class="page-head">
+    <div>
+        <h1>Dashboard</h1>
+        <div class="sub">campaign state, services and the daily line</div>
+    </div>
+    <div class="actions">
+        {% if m.get('build') %}<span class="badge accent">{{ m.get('build') }}</span>{% endif %}
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head">
+        <h2>Campaign</h2>
+        {% if launch %}<span class="badge ok"><span class="dot"></span>daily token live</span>{% endif %}
+    </div>
+    <div class="kv">
+        <span class="k">pull url</span>
+        <span class="v">{{ c.get('BASE_URL', '') }}
+            <button class="ghost small" data-copy="{{ c.get('BASE_URL', '') }}">copy</button></span>
+        <span class="k">pull key</span>
+        <span class="v"><span class="secret">{{ c.get('KEY', '') }}</span>
+            <button class="ghost small" data-copy="{{ c.get('KEY', '') }}">copy</button></span>
+        <span class="k">daily token</span>
+        <span class="v">{{ launch or 'none' }}
+            {% if launch %}<button class="ghost small" data-copy="{{ launch }}">copy</button>{% endif %}</span>
+    </div>
+    {% if one_liner %}
+    <h3 style="margin-top:18px">One-liner</h3>
+    <pre style="max-height:none">{{ one_liner }}</pre>
+    <div class="row" style="margin-top:10px">
+        <button class="small" data-copy="{{ one_liner }}">copy one-liner</button>
+    </div>
+    {% endif %}
+</div>
 
 <div class="grid">
     <div class="card">
-        <h2>Campaign
-            {% if m.get('build') %}<span class="badge accent">{{ m.get('build') }}</span>{% endif %}
-        </h2>
-        <div class="kv">
-            <span class="k">pull url</span>
-            <span class="v">{{ c.get('BASE_URL', '') }}
-                <button class="ghost small" data-copy="{{ c.get('BASE_URL', '') }}">copy</button></span>
-            <span class="k">pull key</span>
-            <span class="v"><span class="secret">{{ c.get('KEY', '') }}</span>
-                <button class="ghost small" data-copy="{{ c.get('KEY', '') }}">copy</button></span>
-            <span class="k">daily token</span>
-            <span class="v">{{ launch or 'none' }}
-                {% if launch %}<button class="ghost small" data-copy="{{ launch }}">copy</button>{% endif %}</span>
-        </div>
-        {% if one_liner %}
-        <h3 style="margin-top:16px">One-liner</h3>
-        <pre style="max-height:none">{{ one_liner }}</pre>
-        <div class="row">
-            <button class="small" data-copy="{{ one_liner }}">copy one-liner</button>
-        </div>
-        {% endif %}
-    </div>
-
-    <div class="card">
-        <h2>Services</h2>
+        <div class="card-head"><h2>Services</h2></div>
         <div class="kv">
             {% for name, state in services.items() %}
             <span class="k">{{ name }}</span>
             <span class="v"><span class="badge {{ 'ok' if state in ('active',) else 'bad' }}"><span class="dot"></span>{{ state }}</span></span>
             {% endfor %}
         </div>
-        <h2 style="margin-top:18px">Actions</h2>
-        <form method="post" action="{{ url_for('rotate') }}" data-once>
+    </div>
+
+    <div class="card">
+        <div class="card-head"><h2>Actions</h2></div>
+        <form method="post" action="{{ url_for('rotate') }}" data-once
+              data-confirm="Rotate now? A new build id, launch token and payload key are generated, and old implants keep working through GitHub.">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <button>rotate now</button>
-            <span class="muted" style="font-size:12px">rebuild + publish + prune, a couple of minutes</span>
+            <div class="row">
+                <button>rotate now</button>
+                <span class="muted" style="font-size:12px">rebuild + publish + prune, a couple of minutes</span>
+            </div>
         </form>
     </div>
 </div>
 
 <div class="card">
-    <h2>Settings <span class="muted" style="font-size:12px; text-transform:none">applies on the next rotate</span></h2>
+    <div class="card-head">
+        <h2>Settings</h2>
+        <span class="muted" style="font-size:12px">applies on the next rotate</span>
+    </div>
     <form method="post" action="{{ url_for('settings') }}" class="stacked" data-once>
         <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
         <div class="grid">
@@ -68,7 +88,7 @@
 
 <div class="grid">
     <div class="card">
-        <h2>Manifest</h2>
+        <div class="card-head"><h2>Manifest</h2></div>
         {% if m %}
         <div class="kv">
             {% for k, v in m.items() %}
@@ -79,7 +99,7 @@
     </div>
 
     <div class="card">
-        <h2>GitHub values</h2>
+        <div class="card-head"><h2>GitHub values</h2></div>
         {% if github.error %}
         <div class="muted">{{ github.error }}</div>
         {% else %}
@@ -95,8 +115,10 @@
 </div>
 
 <div class="card">
-    <h2>Last rotate log</h2>
-    {% if last_log %}<pre>{{ last_log }}</pre>{% else %}<div class="empty">no log yet</div>{% endif %}
+    <details class="advanced">
+        <summary>Last rotate log</summary>
+        {% if last_log %}<pre>{{ last_log }}</pre>{% else %}<div class="empty">no log yet</div>{% endif %}
+    </details>
 </div>
 
 {% endblock %}

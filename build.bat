@@ -20,7 +20,7 @@ if errorlevel 1 (
     exit /b 1
 )
 
-set COMMON_SOURCES=encoded_strings.cpp gate.cpp vm_check.cpp process.cpp session.cpp defender.cpp network.cpp pe_check.cpp persistence.cpp elevate.cpp pe_map.cpp
+set COMMON_SOURCES=encoded_strings.cpp gate.cpp vm_check.cpp av_check.cpp process.cpp session.cpp defender.cpp network.cpp pe_check.cpp persistence.cpp elevate.cpp pe_map.cpp
 
 REM NOTE: /guard:cf is deliberately absent everywhere below. Stage 1 maps
 REM stage 2 into its own process and runs it from memory; a CFG-instrumented

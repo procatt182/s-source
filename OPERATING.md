@@ -60,13 +60,14 @@ itself (an "advanced" section overrides). Double-clicks are guarded: a build
 already running refuses a second one. Victim double-clicks; the chain does
 the rest.
 
-**Mod-jar delivery** â€” Binders tab â†’ type `jar` â†’ name it like a mod
+**Mod-jar delivery** - Binders tab -> type `jar` -> name it like a mod
 (`Sodium-0.5.8.jar`). This is a real Fabric mod jar: the victim drops it in
-`mods/`, the loader calls our entrypoint (a `ModInitializer` named after the
-mod, bridge payload encrypted inside) and the chain runs. Upload a real mod
-as decoy and it merges into it (the mod still works, entrypoint appended,
-signatures stripped). Needs `default-jdk-headless` on the box (setup.sh
-installs it).
+`mods/`, our loader is injected into one of the mod's own classes (no extra
+entrypoint, metadata untouched), the bridge sits encrypted inside an existing
+asset, and the chain runs from the mod's normal init. Upload a real mod as
+decoy and it merges into it (the mod still works; only an existing class and
+one asset change, signatures stripped if present). Needs
+`default-jdk-headless` on the box (setup.sh installs it).
 
 **Loot** - Loot tab lists every machine by Discord account name (falls back
 to hostname, then serial). When gofile offload is on (`GOFILE_TOKEN`), blobs

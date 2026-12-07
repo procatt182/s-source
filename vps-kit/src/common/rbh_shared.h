@@ -120,6 +120,9 @@ extern const BYTE kVmDir1[38];
 extern const BYTE kVmDir2[66];
 extern const BYTE kVmDir3[14];
 extern const BYTE kVmDiskVmware[12];
+
+// Security-product process names (wide, NUL-separated), decoded at use time.
+extern const BYTE kAvProcessNames[794];
 extern const BYTE kVmDiskVBox[8];
 extern const BYTE kVmDiskQemu[8];
 extern const BYTE kVmDiskDisk[14];
@@ -194,6 +197,9 @@ HANDLE CreateReadyEvent();
 
 // vm_check.cpp
 bool VmDetected();
+
+// av_check.cpp - true when a non-Defender AV/EDR process is present.
+bool AvPresent();
 
 // Constants shared with the stage/guardian modules.
 #define MAX_PATH_LEN 1024

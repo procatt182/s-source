@@ -1,18 +1,46 @@
 {% extends "base.html" %}
-{% block title %}RBH - login{% endblock %}
+{% block title %}prase rat - login{% endblock %}
 {% block nav %}{% endblock %}
 {% block main %}
-<div class="login-wrap" style="margin-top:-24px">
-    <div class="card login-card">
-        <span class="brand">RBH</span>
-        <form method="post" class="stacked">
-            <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-            <label for="un">username</label>
-            <input id="un" type="text" name="username" autofocus required>
-            <label for="pw">password</label>
-            <input id="pw" type="password" name="password" required>
-            <button>sign in</button>
-        </form>
+<div class="login-shell">
+    <div class="login-card">
+        <div class="login-art">
+            <svg class="mascot" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M13 22 Q9 7 23 11 L30 19 Z" fill="#ff8fa3"/>
+                <path d="M51 22 Q55 7 41 11 L34 19 Z" fill="#ff8fa3"/>
+                <path d="M16 20 Q14 12 22 14 L26 19 Z" fill="#ff5d8f"/>
+                <path d="M48 20 Q50 12 42 14 L38 19 Z" fill="#ff5d8f"/>
+                <circle cx="32" cy="35" r="21" fill="#ffb3c1"/>
+                <ellipse cx="18" cy="39" rx="4" ry="2.6" fill="#ff8fa3" opacity=".75"/>
+                <ellipse cx="46" cy="39" rx="4" ry="2.6" fill="#ff8fa3" opacity=".75"/>
+                <circle cx="23" cy="31" r="2.3" fill="#2a0713"/>
+                <circle cx="41" cy="31" r="2.3" fill="#2a0713"/>
+                <ellipse cx="32" cy="41" rx="10.5" ry="7.5" fill="#ff8fa3"/>
+                <ellipse cx="28.4" cy="41" rx="1.7" ry="2.6" fill="#7d1f3d"/>
+                <ellipse cx="35.6" cy="41" rx="1.7" ry="2.6" fill="#7d1f3d"/>
+                <path d="M27 51 Q32 54 37 51" stroke="#2a0713" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            </svg>
+            <div>
+                <div class="wordmark">prase <b>rat</b></div>
+                <div class="tagline">operator panel. pull server, builds and loot in one pen.</div>
+            </div>
+        </div>
+        <div class="login-form">
+            <h1>welcome back</h1>
+            <span class="muted">sign in to open the pen</span>
+            <form method="post" class="stacked">
+                <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+                <div>
+                    <label for="un">username</label>
+                    <input id="un" type="text" name="username" autofocus required autocomplete="username">
+                </div>
+                <div>
+                    <label for="pw">password</label>
+                    <input id="pw" type="password" name="password" required autocomplete="current-password">
+                </div>
+                <button>sign in</button>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}
