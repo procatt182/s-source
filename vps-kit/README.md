@@ -71,7 +71,7 @@ automatic.
 | 10013 | nginx: pull server, loot POST, panel (loopback-only) |
 | 8888 | sliver HTTP C2 listener |
 | 31337 | sliver multiplayer (operator client) |
-| 9998 | Orcus C2 (`ORCUS_PORT`, Windows admin connects here) |
+| 9999 | Orcus C2 (`ORCUS_PORT`, Windows admin connects here) |
 
 ## Operator panel
 

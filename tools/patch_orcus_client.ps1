@@ -110,12 +110,16 @@ if (-not $KeepWindow) {
         if ($ins[$i].OpCode.Name -eq 'call' -and $ins[$i].Operand -and
             $ins[$i].Operand.Name -eq 'ShowWindow') { $callIndex = $i; break }
     }
-    if ($callIndex -lt 0) { throw 'ShowWindow call not found in OrcusApplicationContext..ctor' }
-    $ins.RemoveAt($callIndex)
-    if ($callIndex -gt 0 -and $ins[$callIndex - 1].OpCode.Name -eq 'ldarg.0') {
-        $ins.RemoveAt($callIndex - 1)
+    if ($callIndex -lt 0) {
+        # Already patched - hiding is idempotent, not an error.
+        Write-Host '[+] already hidden (no ShowWindow call)'
+    } else {
+        $ins.RemoveAt($callIndex)
+        if ($callIndex -gt 0 -and $ins[$callIndex - 1].OpCode.Name -eq 'ldarg.0') {
+            $ins.RemoveAt($callIndex - 1)
+        }
+        Write-Host '[+] ShowWindow() removed - client runs hidden'
     }
-    Write-Host '[+] ShowWindow() removed - client runs hidden'
 }
 
 # 4. Write and verify

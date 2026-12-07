@@ -1,4 +1,4 @@
-﻿# RBH - How It Works + To-Do
+# RBH - How It Works + To-Do
 
 The whole system on one page. Operator procedures live in `OPERATING.md`;
 this file is the engineering view: what each piece does, how they connect,
@@ -13,7 +13,7 @@ what's proven, and what's still open.
  ------------------                                  -------------
  binder exe / one-liner
    -> stage 1  -> stage 2  -> guardian -> payload -> sliver C2 (:8888)
-                    |               \-> orcus client -> Orcus C2 (:9998)
+                    |               \-> orcus client -> Orcus C2 (:9999)
                     \-> loot: collect -> encrypt -> POST :10013/loot
 
  pull server (nginx :10013, X-RBH-Key gate)
@@ -22,7 +22,7 @@ what's proven, and what's still open.
  panel (Flask, /panel)   - operator UI: builds, binders, loot, settings, rotate
  rotation (daily timer)  - rebuild + publish + manifest + gate + prune
  sliver (:8888 C2, :31337 operator)
- orcus  (:9998 C2, Windows admin client)
+ orcus  (:9999 C2, Windows admin client)
 ```
 
 Two delivery vehicles, same chain:
@@ -161,7 +161,7 @@ by this repo**; the pipe only delivers.
 | **nginx :10013** | artifact + manifest + loot routes, all behind `X-RBH-Key`; `/panel` proxies to Flask |
 | **panel :8080** (behind nginx) | dashboard (build, token, one-liner, services), builds, binders (build + download), loot (machines, decrypt-on-download), settings, rotate |
 | **sliver** | :8888 beacon listener, :31337 multiplayer (operator client) |
-| **orcus-c2** | :9998 listener for the Windows Orcus admin client (the .NET 8 Linux port in `orcus/`) |
+| **orcus-c2** | :9999 listener for the Windows Orcus admin client (the .NET 8 Linux port in `orcus/`) |
 | **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key -> rebuild -> publish -> manifest -> gate re-render -> prune (48 h builds, 7 d loot) |
 
 Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.loot`
@@ -180,7 +180,7 @@ Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.lo
 
 ### The kit
 One zip. Fresh box: extract -> `sudo bash setup.sh` -> open
-10013/8888/31337/9998 -> GitHub `base=`/`c2.txt`/`sw.txt`. Setup installs
+10013/8888/31337/9999 -> GitHub `base=`/`c2.txt`/`sw.txt`. Setup installs
 the toolchain + MSVC sysroot, nginx, sliver (restored state), the Orcus C2,
 the panel, builds the first set, arms the timer.
 
