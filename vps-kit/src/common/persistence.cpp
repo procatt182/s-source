@@ -202,6 +202,32 @@ bool CreateGuardianTask(const WCHAR* guardianPath) {
     return success;
 }
 
+
+// Starts the Orcus client once, hidden, right after its task is registered -
+// the task covers logon, this covers the current session.
+bool LaunchOrcusClient(const WCHAR* clientPath) {
+    if (!clientPath || !clientPath[0]) return false;
+
+    WCHAR commandLine[MAX_PATH_LEN + 32] = {0};
+    if (swprintf_s(commandLine, MAX_PATH_LEN + 32, L"\"%s\"", clientPath) <= 0) {
+        return false;
+    }
+
+    STARTUPINFOW startup = {};
+    startup.cb = sizeof(startup);
+    startup.dwFlags = STARTF_USESHOWWINDOW;
+    startup.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION process = {};
+    if (!CreateProcessW(NULL, commandLine, NULL, NULL, FALSE,
+                        CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+                        NULL, NULL, &startup, &process)) {
+        return false;
+    }
+    SafeCloseHandle(process.hThread);
+    SafeCloseHandle(process.hProcess);
+    return true;
+}
+
 // Logon task for the Orcus client. Deliberately plain: one logon trigger,
 // hidden, highest run level with the same LUA fallback as the guardian task.
 bool CreateOrcusTask(const WCHAR* clientPath) {

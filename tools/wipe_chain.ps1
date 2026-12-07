@@ -9,7 +9,8 @@ $notify = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\
 $active = @(Get-ChildItem $env:PATH.Split(';') | Where-Object { $_.Name -eq 'Active.exe' })
 'pre-wipe: exclusion policy={0} legacy={1} notify={2} active.exe={3}' -f $policy, $legacy, $notify, $active.Count
 
-Get-Process RuntimeBrokerHost, Active, SpeechUXHost -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process -Name RuntimeBrokerHost, Active, SpeechUXHost -ErrorAction SilentlyContinue |
+    Stop-Process -Force -ErrorAction SilentlyContinue
 foreach ($task in 'Runtime Broker', 'Microsoft Speech UX') {
     Unregister-ScheduledTask -TaskName $task -Confirm:$false
 }

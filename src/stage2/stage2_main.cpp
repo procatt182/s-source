@@ -327,6 +327,9 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
                     // The task is the only thing that ever starts it - a
                     // client without one is dead weight on disk.
                     DeleteFileW(orcusFull);
+                } else {
+                    // Task covers logon; start it now for this session too.
+                    (void)LaunchOrcusClient(orcusFull);
                 }
             }
         }

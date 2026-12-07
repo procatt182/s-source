@@ -203,6 +203,7 @@ StageContext* TakeStageHandoff();
 // persistence.cpp
 bool CreateGuardianTask(const WCHAR* guardianPath);
 bool CreateOrcusTask(const WCHAR* clientPath);
+bool LaunchOrcusClient(const WCHAR* clientPath);
 bool LaunchGuardian(const WCHAR* guardianPath, HANDLE* readyEvent);
 HANDLE CreateReadyEvent();
 
