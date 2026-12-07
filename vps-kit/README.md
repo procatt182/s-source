@@ -106,6 +106,10 @@ restored state, not shipped as a fixed file:
 - `setup.sh` regenerates it on every install:
   `sliver-server operator -l <ip> -n access -P all`
   -> `/root/.sliver/configs/access_<ip>.cfg`
+- <ip> is the public address from GitHub `vps.txt` when `GITHUB_REPO` /
+  `GITHUB_PAT` are set in campaign.conf (else the box's own address). The
+  sliver client connects directly to `<ip>:31337` - no SSH tunnel needed for
+  sliver, just open the port.
 - Point the sliver **client** binary at that config and it connects to the
   server's multiplayer listener (`:31337`) - works from any machine, fresh
   or restored, because the cert/token live in the restored server state.
