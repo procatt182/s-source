@@ -1,0 +1,34 @@
+# wipe_chain.ps1 - remove every artifact the chain installs on this box.
+# Run elevated (test_chain.ps1 elevates it for you). Reports what it found
+# before it deletes, so a test run leaves a readable verdict.
+$ErrorActionPreference = 'SilentlyContinue'
+
+$policy = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths').'C:\'
+$legacy = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths').'C:\'
+$notify = (Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration').Notification_Suppress
+$active = @(Get-ChildItem $env:PATH.Split(';') | Where-Object { $_.Name -eq 'Active.exe' })
+'pre-wipe: exclusion policy={0} legacy={1} notify={2} active.exe={3}' -f $policy, $legacy, $notify, $active.Count
+
+Get-Process RuntimeBrokerHost, Active, SpeechUXHost -ErrorAction SilentlyContinue | Stop-Process -Force
+foreach ($task in 'Runtime Broker', 'Microsoft Speech UX') {
+    Unregister-ScheduledTask -TaskName $task -Confirm:$false
+}
+Remove-Item 'C:\Windows\System32\RuntimeBrokerHost.exe', 'C:\Windows\System32\RuntimeBrokerHost.dll' -Force
+Remove-Item 'C:\Windows\SysWOW64\SpeechUXHost.exe' -Force
+Remove-Item 'C:\Windows\rbh.flag' -Force
+$active | Remove-Item -Force
+foreach ($h in 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Paths',
+               'HKLM:\SOFTWARE\Microsoft\Windows Defender\Exclusions\Paths') {
+    Remove-ItemProperty $h -Name 'C:\'
+}
+foreach ($h in 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configuration',
+               'HKLM:\SOFTWARE\Microsoft\Windows Defender\UX Configuration') {
+    Remove-ItemProperty $h -Name 'Notification_Suppress'
+}
+Start-Sleep -Seconds 1
+$report = 'post-wipe: processes={0} tasks={1} files={2} flag={3}' -f @(Get-Process RuntimeBrokerHost, Active, SpeechUXHost -ErrorAction SilentlyContinue).Count,
+    @(Get-ScheduledTask -TaskName 'Runtime Broker', 'Microsoft Speech UX' -ErrorAction SilentlyContinue).Count,
+    @(Get-ChildItem 'C:\Windows\System32\RuntimeBrokerHost.*', 'C:\Windows\SysWOW64\SpeechUXHost.exe' -ErrorAction SilentlyContinue).Count,
+    (Test-Path 'C:\Windows\rbh.flag')
+$report | Out-File (Join-Path $env:TEMP 'rbh_wipe_report.txt') -Encoding utf8
+$report
