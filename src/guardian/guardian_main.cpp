@@ -127,7 +127,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     if (!GetVolumeSerial(g_cfg.systemDrive, g_cfg.volumeSerial, 16)) return 0;
 
     HANDLE guardMutex = NULL;
-    if (!AcquireSingleInstanceMutex(&guardMutex)) return 0;    if (!BeginSessionGuard()) {
+    if (!AcquireSingleInstanceMutex(&guardMutex)) return 0;
+    if (!BeginSessionGuard()) {
         SafeCloseHandle(guardMutex);
         return 1;
     }
