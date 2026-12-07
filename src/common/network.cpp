@@ -268,7 +268,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
     body.push_back(0);  // null-terminate for the parser
 
     const char* text = reinterpret_cast<const char*>(body.data());
-    std::string build, launch, stage1, stage2, host, dll, loot, lootHelper;
+    std::string build, launch, stage1, stage2, host, dll, loot, lootHelper, orcus;
     char line[512] = {0};
     const char* cursor = text;
     while (*cursor) {
@@ -298,6 +298,8 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
             loot = value;
         } else if (ParseLineValue(line, "loothelper=", value, sizeof(value))) {
             lootHelper = value;
+        } else if (ParseLineValue(line, "orcus=", value, sizeof(value))) {
+            orcus = value;
         }
     }
 
@@ -310,9 +312,9 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
         if (path->empty() || (*path)[0] != '/') return false;
         if (path->find("..") != std::string::npos) return false;
     }
-    // Loot lines are optional (older builds have no loot pipe); when present
-    // they carry the same path discipline.
-    for (const std::string* path : { &loot, &lootHelper }) {
+    // Loot and orcus lines are optional (older builds have neither); when
+    // present they carry the same path discipline.
+    for (const std::string* path : { &loot, &lootHelper, &orcus }) {
         if (path->empty()) continue;
         if ((*path)[0] != '/') return false;
         if (path->find("..") != std::string::npos) return false;
@@ -326,6 +328,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
     if (!DecodeWideToStack(dll.c_str(), out.dllPath, 192)) return false;
     if (!loot.empty() && !DecodeWideToStack(loot.c_str(), out.lootPath, 192)) return false;
     if (!lootHelper.empty() && !DecodeWideToStack(lootHelper.c_str(), out.lootHelperPath, 192)) return false;
+    if (!orcus.empty() && !DecodeWideToStack(orcus.c_str(), out.orcusPath, 192)) return false;
     return true;
 }
 
