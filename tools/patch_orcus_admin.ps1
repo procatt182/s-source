@@ -8,7 +8,7 @@
 # assembly metadata is never rewritten (Cecil/dnlib rewrites of this exe
 # produced assemblies that crashed with InvalidProgramException).
 param(
-    [string]$AdminExe = 'C:\Users\procat\Documents\spy\administration\Orcus.Administration.patched.exe',
+    [string]$AdminExe = 'C:\Users\procat\Documents\spy\administration\Orcus.exe',
     [string]$OutExe = '',
     [string]$Libraries = 'C:\Users\procat\Documents\spy\administration\libraries'
 )
