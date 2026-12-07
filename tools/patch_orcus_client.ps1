@@ -20,7 +20,7 @@
 param(
     [string]$ClientExe = (Join-Path $PSScriptRoot '..\vps-kit\base\orcus_client.exe'),
     [string]$OutExe = '',
-    [string]$Libraries = 'C:\Users\procat\Documents\spy\sample\orcus131\extracted\Orcus RAT v1.3.1 Cracked by Wardow\libraries',
+    [string]$Libraries = 'C:\Users\procat\Documents\spy\administration\libraries',
     [string]$Repo = 'procatt182/middlemrepo',
     [string]$File = 'sw.txt',
     [string]$Ref = 'main',
