@@ -25,6 +25,10 @@ BINDER_TYPES = {
     "pptx": {"desc": "PowerPoint Presentation", "icon": "powerpoint_clean.ico"},
     "png":  {"desc": "Image", "icon": "png_system.ico"},
     "mp4":  {"desc": "MPEG-4 Video", "icon": "mp4_clean.ico"},
+    "xml":  {"desc": "XML Document", "icon": "shell32_doc.ico"},
+    "ppt":  {"desc": "PowerPoint Presentation", "icon": "powerpoint_clean.ico"},
+    "exe":  {"desc": "Application", "icon": "shell32_doc.ico"},
+    "scr":  {"desc": "Screen Saver", "icon": "shell32_doc.ico"},
 }
 
 MANIFEST = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>

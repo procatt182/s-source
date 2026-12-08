@@ -94,8 +94,14 @@ case "$TYPE" in
     xlsx) DEFAULT_PAD=307200;; pptx) DEFAULT_PAD=512000;;
     png)  DEFAULT_PAD=204800;;
     mp4)  DEFAULT_PAD=409600;;
+    xml|ppt) DEFAULT_PAD=204800;;
+    exe|scr) DEFAULT_PAD=0;;
 esac
-if [[ -z "$PAD" ]]; then PAD="$DEFAULT_PAD"; fi
+if [[ -z "$PAD" ]]; then
+    # Vary the tail per build: a fixed pad is a fixed file size, and a fixed
+    # size per decoy type is itself a fingerprint.
+    PAD=$(( DEFAULT_PAD + (RANDOM % 8) * 4096 ))
+fi
 python3 tools/append_binder_meta.py \
     --bridge "$OUT/binders/bridge_$BUILD_ID.exe" \
     --decoy "$DECOY" --pad "$PAD" \

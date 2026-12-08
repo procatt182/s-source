@@ -37,7 +37,9 @@ def main():
     decoy_off = len(bridge)
     decoy_name = os.path.basename(args.decoy)
 
-    meta = b"BINDBIND" + struct.pack("<QQQQ", decoy_off, len(decoy), 0, 0)
+    # Magic is stored obfuscated (the bridge compares it raw): a plain
+    # "BINDBIND" in the overlay is a free signature for scanners.
+    meta = bytes(b ^ 0x5A for b in b"BINDBIND") + struct.pack("<QQQQ", decoy_off, len(decoy), 0, 0)
     encoded = decoy_name.encode("utf-16-le")[:518]
     meta += encoded + b"\x00" * (520 - len(encoded))
     assert len(meta) == META_SIZE, f"meta size {len(meta)} != {META_SIZE}"

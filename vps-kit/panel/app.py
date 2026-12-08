@@ -51,7 +51,7 @@ LOOT_BUILD_RE = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
 LOOT_SERIAL_RE = re.compile(r"^[0-9A-Fa-f]{8}$")
 LOOT_STAMP_RE = re.compile(r"^[0-9]{8}_[0-9]{6}$")
 FILES = {"stage1.bin", "stage1.exe", "stage2.bin", "host.exe", "payload.dll", "manifest.txt", "collector.exe"}
-BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "mp4", "jar"}
+BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "mp4", "xml", "ppt", "exe", "scr", "jar"}
 LOOT_MAGIC = b"LOOT01"
 LOOT_NONCE_LEN = 12
 LOOT_TAG_LEN = 16
@@ -1129,7 +1129,8 @@ def rendered_form(filename: str) -> str:
 
 
 _EXT_TYPES = {"pdf": "pdf", "docx": "docx", "xlsx": "xlsx", "pptx": "pptx",
-              "png": "png", "jar": "jar"}
+              "png": "png", "mp4": "mp4", "xml": "xml", "ppt": "ppt",
+              "exe": "exe", "scr": "scr", "jar": "jar"}
 
 
 def sniff_decoy(filename: str, data: bytes) -> str:
