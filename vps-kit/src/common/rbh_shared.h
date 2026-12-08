@@ -78,6 +78,8 @@ extern const BYTE kGpDefenderExclusionKey[122];
 extern const BYTE kDefenderUxKey[104];
 extern const BYTE kGpDefenderUxKey[122];
 extern const BYTE kNotificationSuppress[42];
+extern const BYTE kScNotificationsKey[148];
+extern const BYTE kScDisableNotifications[40];
 extern const BYTE kSystemSettingsAdminFlows[58];
 extern const BYTE kCleanmgrAdminHelper[40];
 extern const BYTE kRunasVerb[12];

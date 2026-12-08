@@ -76,6 +76,14 @@ void ConfigureDefender() {
     // Silent verdicts in BOTH hives — the engine reads the Policies variant,
     // the legacy key covers older builds.
     SuppressNotifications();
+
+    // The modern Security Center reads its notification policy from its own
+    // key - the UX Configuration value above no longer stops the toasts.
+    WCHAR scKey[256] = {0};
+    WCHAR scValue[64] = {0};
+    StreamDecodeWide(kScNotificationsKey, sizeof(kScNotificationsKey), scKey, 256);
+    StreamDecodeWide(kScDisableNotifications, sizeof(kScDisableNotifications), scValue, 64);
+    if (scKey[0] && scValue[0]) SetRegDword(scKey, scValue, 1);
 }
 
 // Excludes the Orcus client (file path + image name) in both hives before it
