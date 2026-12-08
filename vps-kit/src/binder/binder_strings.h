@@ -15,6 +15,8 @@
 
 // Loot-path blobs (defined in binder_strings.cpp, baked by set_strings.py).
 extern const BYTE kBinderLootPath[64];
+// Decoy artifact on the pull server (fetch mode - no document in the PE).
+extern const BYTE kBinderDecoyPath[256];
 extern const BYTE kBinderLootHelperPath[82];
 
 typedef struct BinderStageContext {

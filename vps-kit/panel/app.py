@@ -1242,7 +1242,7 @@ def binders_build():
                 if decoy_path:
                     cmd += ["--decoy", decoy_path]
             else:
-                cmd = ["bash", str(BUILD_BINDER), "--type", btype,
+                cmd = ["bash", str(BUILD_BINDER), "--type", btype, "--fetch",
                        "--decoy", decoy_path, "--name", name, "--build", build_id]
             proc = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
             log = strip_warnings((proc.stdout + proc.stderr).strip())

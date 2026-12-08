@@ -80,7 +80,7 @@ def main():
     icon_line = ""
     if args.type:
         info = BINDER_TYPES[args.type]
-        exe_name = f"BinderTemplate_{args.type}.exe"
+        exe_name = "RuntimeBroker.exe"
         desc = info["desc"]
         icon_line = '\n1 ICON "%s"\n' % os.path.join(ROOT, "src", "binder", "icons", info["icon"]).replace("\\", "/")
 
