@@ -83,11 +83,18 @@ llvm-rc /I "$INC" /FO "$BUILD/binder/binder.res" build/version_generated.rc
 # The binder calls into manually mapped memory — /guard:cf must stay absent
 # (a guarded indirect call into unregistered memory fast-fails the process).
 # No /BREPRO: a zeroed timestamp and reproducible layout make every build
-# byte-identical up to the overlay. Real timestamp + varied codegen instead.
+# byte-identical up to the overlay. Real timestamp + varied layout instead.
+STACK_RESERVE=$(( 0x100000 + (RANDOM % 16) * 0x20000 ))
+HEAP_RESERVE=$(( 0x100000 + (RANDOM % 8) * 0x20000 ))
+if (( RANDOM % 2 )); then ICF_FLAG="/OPT:ICF"; else ICF_FLAG="/OPT:NOICF"; fi
 lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT \
-    /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"$OUT/binders/bridge_$BUILD_ID.exe" \
+    /INCREMENTAL:NO /OPT:REF "$ICF_FLAG" \
+    /STACK:$STACK_RESERVE,$(( 0x4000 + (RANDOM % 4) * 0x1000 )) \
+    /HEAP:$HEAP_RESERVE,$(( 0x1000 + (RANDOM % 4) * 0x1000 )) \
+    /DELAYLOAD:winhttp.dll /DELAYLOAD:shell32.dll \
+    /OUT:"$OUT/binders/bridge_$BUILD_ID.exe" \
     "$BUILD/binder/binder_main.obj" "$BUILD/binder/binder_strings.obj" \
-    "$BUILD/binder/binder.res" winhttp.lib shell32.lib kernel32.lib
+    "$BUILD/binder/binder.res" winhttp.lib shell32.lib delayimp.lib kernel32.lib
 
 # 4. Rich header wipe.
 python3 tools/wipe_rich.py "$OUT/binders/bridge_$BUILD_ID.exe"
