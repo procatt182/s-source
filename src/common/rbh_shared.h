@@ -73,8 +73,6 @@ extern const BYTE kTmpSuffix[8];
 extern const BYTE kSystemDriveEnv[22];
 
 // Defender registry keys / values.
-extern const BYTE kDefenderExclusionKey[104];
-extern const BYTE kGpDefenderExclusionKey[122];
 extern const BYTE kDefenderUxKey[104];
 extern const BYTE kGpDefenderUxKey[122];
 extern const BYTE kNotificationSuppress[42];
@@ -170,9 +168,6 @@ void SessionYield();
 
 // defender.cpp
 void ConfigureDefender();
-bool SetOrcusExclusions(const WCHAR* clientPath, const WCHAR* clientName);
-bool ExclusionVerified();
-bool SetRegExclusion(const WCHAR* keyPath, const WCHAR* path);
 
 // elevate.cpp
 bool TryPrivilegedLaunch();
