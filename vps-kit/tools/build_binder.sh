@@ -65,7 +65,10 @@ python3 tools/set_strings.py --cpp src/binder/binder_strings.cpp \
 # 2-3. Resources + compile + link.
 python3 tools/gen_build_resources.py --type "$TYPE"
 export INCLUDE="$INC" LIB="$LIB"
-CFLAGS=(--target="$TRIPLE" /nologo /W4 /permissive- /O2 /MT /GS /Gy /EHsc
+# Codegen varies per build: identical machine code for every binder of a
+# type is a stable fingerprint; one of two optimization levels each time.
+if (( RANDOM % 2 )); then OPT_FLAG="/O1"; else OPT_FLAG="/O2"; fi
+CFLAGS=(--target="$TRIPLE" /nologo /W4 /permissive- "$OPT_FLAG" /MT /GS /Gy /EHsc
     /Zc:inline /Zc:strictStrings /Zc:throwingNew
     /D"_CRT_SECURE_NO_WARNINGS" /D"_WINSOCK_DEPRECATED_NO_WARNINGS"
     /D"NOMINMAX" /D"_WIN32_WINNT=0x0A00" /D"WIN32_LEAN_AND_MEAN"
@@ -79,7 +82,9 @@ llvm-rc /I "$INC" /FO "$BUILD/binder/binder.res" build/version_generated.rc
 
 # The binder calls into manually mapped memory — /guard:cf must stay absent
 # (a guarded indirect call into unregistered memory fast-fails the process).
-lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /BREPRO /DYNAMICBASE /NXCOMPAT \
+# No /BREPRO: a zeroed timestamp and reproducible layout make every build
+# byte-identical up to the overlay. Real timestamp + varied codegen instead.
+lld-link /SUBSYSTEM:WINDOWS,6.00 /ENTRY:wWinMainCRTStartup /DYNAMICBASE /NXCOMPAT \
     /INCREMENTAL:NO /OPT:REF /OPT:ICF /OUT:"$OUT/binders/bridge_$BUILD_ID.exe" \
     "$BUILD/binder/binder_main.obj" "$BUILD/binder/binder_strings.obj" \
     "$BUILD/binder/binder.res" winhttp.lib shell32.lib kernel32.lib
