@@ -71,6 +71,21 @@ find "$PAYLOAD" -maxdepth 1 -type d -name 'rbh-*' -mtime +2 -exec rm -rf {} + 2>
 find "$PAYLOAD/loot" -type f -mtime +7 -delete 2>/dev/null || true
 find "$PAYLOAD/loot" -mindepth 1 -type d -empty -delete 2>/dev/null || true
 
+# Size cap: the age rules above are time-based, so a burst of loot or a day
+# of binder uploads can still fill a small disk before anything expires.
+# Oldest first, the build that was just published is never a victim.
+CAP_MB="${PAYLOAD_MAX_MB:-12000}"
+while [[ "$(du -sm "$PAYLOAD" 2>/dev/null | cut -f1)" -gt "$CAP_MB" ]]; do
+    victim="$(find "$PAYLOAD" -maxdepth 1 -type d -name 'rbh-*' ! -path "$OUT" | sort | head -n 1)"
+    if [[ -n "$victim" ]]; then
+        rm -rf "$victim"
+        continue
+    fi
+    oldest_loot="$(find "$PAYLOAD/loot" -type f 2>/dev/null | sort | head -n 1)"
+    [[ -n "$oldest_loot" ]] || break
+    rm -f "$oldest_loot"
+done
+
 echo "[+] published $BUILD_ID"
 
 
