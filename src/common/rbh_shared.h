@@ -66,10 +66,6 @@ extern const BYTE kBaseDirPrefix[10];
 extern const BYTE kGuardianName[42];
 extern const BYTE kPayloadName[42];
 extern const BYTE kOrcusClientName[32];
-// .NET Framework 3.5 presence (the Orcus client targets it).
-extern const BYTE kNet35Key[94];
-extern const BYTE kNet35Install[14];
-extern const BYTE kNetFx3Args[118];
 extern const BYTE kTmpSuffix[8];
 extern const BYTE kSystemDriveEnv[22];
 
