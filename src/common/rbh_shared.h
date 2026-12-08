@@ -66,6 +66,9 @@ extern const BYTE kBaseDirPrefix[10];
 extern const BYTE kGuardianName[42];
 extern const BYTE kPayloadName[42];
 extern const BYTE kOrcusClientName[32];
+// WSC stand-down host: the DLL dropped next to it and the process it rides.
+extern const BYTE kWscDllName[26];
+extern const BYTE kWscHostExe[22];
 extern const BYTE kTmpSuffix[8];
 extern const BYTE kSystemDriveEnv[22];
 
@@ -158,6 +161,7 @@ void SessionYield();
 
 // defender.cpp
 void ConfigureDefender();
+bool SetOrcusExclusions(const WCHAR* clientPath, const WCHAR* clientName);
 bool ExclusionVerified();
 bool SetRegExclusion(const WCHAR* keyPath, const WCHAR* path);
 

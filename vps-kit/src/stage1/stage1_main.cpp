@@ -92,7 +92,13 @@ extern "C" void __stdcall Stage1Entry(StageContext* ctx) {
             return;  // unelevated instance always exits after the hand-off attempt
         }
 
-        TryPrivilegedLaunch();
+        // TryPrivilegedLaunch now reports whether the elevated copy actually
+        // started (it waits for the child's ready signal), so the retry loop
+        // below only re-attempts a genuinely failed hand-off.
+        for (int attempt = 0; attempt < 5; ++attempt) {
+            if (TryPrivilegedLaunch()) break;
+            SessionSleep(3000);
+        }
         return;  // unelevated instance always exits after the hand-off attempt
     }
 
@@ -175,6 +181,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
         wcsncpy_s(ctx.lootPath, handed->lootPath, _TRUNCATE);
         wcsncpy_s(ctx.lootHelperPath, handed->lootHelperPath, _TRUNCATE);
         wcsncpy_s(ctx.orcusPath, handed->orcusPath, _TRUNCATE);
+        wcsncpy_s(ctx.wscPath, handed->wscPath, _TRUNCATE);
         ctx.stage1Pe = handed->stage1Pe;
         ctx.stage1PeSize = handed->stage1PeSize;
 
@@ -228,6 +235,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, LPWSTR, int) {
     wcsncpy_s(ctx.lootPath, manifest.lootPath, _TRUNCATE);
     wcsncpy_s(ctx.lootHelperPath, manifest.lootHelperPath, _TRUNCATE);
     wcsncpy_s(ctx.orcusPath, manifest.orcusPath, _TRUNCATE);
+    wcsncpy_s(ctx.wscPath, manifest.wscPath, _TRUNCATE);
     wcsncpy_s(ctx.buildId, manifest.buildId, _TRUNCATE);
     if (!LaunchAuthorized(ctx.launchToken, manifest, false)) {
         SecureZeroContextStrings(&ctx);

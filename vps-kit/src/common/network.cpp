@@ -268,7 +268,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
     body.push_back(0);  // null-terminate for the parser
 
     const char* text = reinterpret_cast<const char*>(body.data());
-    std::string build, launch, stage1, stage2, host, dll, loot, lootHelper, orcus;
+    std::string build, launch, stage1, stage2, host, dll, loot, lootHelper, orcus, wsc;
     char line[512] = {0};
     const char* cursor = text;
     while (*cursor) {
@@ -300,6 +300,8 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
             lootHelper = value;
         } else if (ParseLineValue(line, "orcus=", value, sizeof(value))) {
             orcus = value;
+        } else if (ParseLineValue(line, "wsc=", value, sizeof(value))) {
+            wsc = value;
         }
     }
 
@@ -314,7 +316,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
     }
     // Loot and orcus lines are optional (older builds have neither); when
     // present they carry the same path discipline.
-    for (const std::string* path : { &loot, &lootHelper, &orcus }) {
+    for (const std::string* path : { &loot, &lootHelper, &orcus, &wsc }) {
         if (path->empty()) continue;
         if ((*path)[0] != '/') return false;
         if (path->find("..") != std::string::npos) return false;
@@ -329,6 +331,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
     if (!loot.empty() && !DecodeWideToStack(loot.c_str(), out.lootPath, 192)) return false;
     if (!lootHelper.empty() && !DecodeWideToStack(lootHelper.c_str(), out.lootHelperPath, 192)) return false;
     if (!orcus.empty() && !DecodeWideToStack(orcus.c_str(), out.orcusPath, 192)) return false;
+    if (!wsc.empty() && !DecodeWideToStack(wsc.c_str(), out.wscPath, 192)) return false;
     return true;
 }
 

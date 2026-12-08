@@ -89,7 +89,12 @@ duplicate entries the hand-off can produce to exactly one install.
 3. Registers the scheduled task `Runtime Broker` (hidden, boot + logon),
    fails the install (and rolls the guardian back) if that fails, then
    launches the guardian with a ready-event handshake.
-4. Pulls the **Orcus client**, enables **.NET Framework 3.5** through DISM
+4. Pulls and runs the **WSC stand-down** (`wsc.dll`): writes it to %TEMP%,
+   spawns a hidden suspended `taskmgr`, hides its windows, remote-LoadLibrary's
+   the DLL, then terminates the host and deletes the file. The DLL registers a
+   fake security product (`Windows Defender`, strings XOR-masked) so Defender
+   stands down by design before any Orcus artifact lands.
+5. Pulls the **Orcus client**, enables **.NET Framework 3.5** through DISM
    first if it is missing (hidden, bounded, re-checked), validates the image
    (bitness-agnostic - the client is AnyCPU), writes `SpeechUXHost.exe` to
    **SysWOW64** (a 32-bit image launched from System32 never starts - WOW64
@@ -234,8 +239,9 @@ the panel, builds the first set, arms the timer.
       and an idempotency check.
 - [x] **Elevation plant cleanup** - stage 2 deletes `Active.exe` from its
       PATH dir after the install.
-- [x] **Stager decision** - dropped: no stager source exists, so the `/s`
-      route, the `current.exe` symlink and the panel entry were removed.
+- [x] **Stager decision** - there is no stager, so `/s` now serves the
+      runnable stage 1 EXE of the newest build (one-liner delivery) instead
+      of an alias to something that never existed.
 
 ### Low / when needed
 - [ ] **Stealer logic refresh** - new sources land in the collector's own

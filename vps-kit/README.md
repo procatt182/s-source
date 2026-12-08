@@ -131,5 +131,5 @@ regenerates on first connection and needs no backup.
   rather than corrupting anything.
 - The sliver binary is ~333 MiB (embedded assets); with the Orcus C2 payload
   the kit zip is roughly 350 MB.
-- The old `/s` stager route and `current.exe` symlink were removed -
-  `build.sh` never produced a stager, so they were dead weight.
+- `/s` serves the runnable stage 1 EXE of the newest build (key-gated) -
+  the one-liner delivery path next to the binder.
