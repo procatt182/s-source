@@ -55,7 +55,6 @@
 #define RBH_MAX_STAGE_BYTES (96u * 1024u * 1024u)   // stage1/stage2 shellcode
 #define RBH_MAX_DLL_BYTES   (128u * 1024u * 1024u)  // payload dll (sliver is fat)
 #define RBH_MAX_HOST_BYTES  (64u * 1024u * 1024u)   // guardian exe
-#define RBH_MAX_ORCUS_BYTES (16u * 1024u * 1024u)   // orcus client exe
 #define RBH_MAX_WSC_BYTES   (4u * 1024u * 1024u)    // wsc stand-down dll
 #define RBH_MAX_PATH_LEN    1024
 
@@ -84,11 +83,8 @@ struct StageContext {
     // Empty on both = loot disabled for this run.
     WCHAR lootPath[192];
     WCHAR lootHelperPath[192];
-    // Orcus client artifact (second C2 implant). Empty = not shipped.
-    WCHAR orcusPath[192];
-    // WSC stand-down DLL. Empty = not shipped.
-    WCHAR wscPath[192];
 };
+
 
 // Manifest as parsed from /manifest.txt.
 struct Manifest {
@@ -100,8 +96,6 @@ struct Manifest {
     WCHAR dllPath[192];
     WCHAR lootPath[192];
     WCHAR lootHelperPath[192];
-    WCHAR orcusPath[192];
-    WCHAR wscPath[192];
 };
 
 inline void SafeCloseHandle(HANDLE& h) {

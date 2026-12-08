@@ -19,8 +19,6 @@ def main():
     ap.add_argument("--build-id", required=True)
     ap.add_argument("--launch", required=True)
     ap.add_argument("--loot", default=None, help="optional loot collector path")
-    ap.add_argument("--orcus", default=None, help="optional orcus client path")
-    ap.add_argument("--wsc", default=None, help="optional WSC stand-down dll path")
     ap.add_argument("--out", required=True, help="manifest.txt.tmp path")
     args = ap.parse_args()
 
@@ -45,14 +43,6 @@ def main():
         if not PATH_RE.fullmatch(args.loot):
             raise SystemExit(f"[!] path failed validation: {args.loot}")
         lines["loot"] = args.loot
-    if args.orcus:
-        if not PATH_RE.fullmatch(args.orcus):
-            raise SystemExit(f"[!] path failed validation: {args.orcus}")
-        lines["orcus"] = args.orcus
-    if args.wsc:
-        if not PATH_RE.fullmatch(args.wsc):
-            raise SystemExit(f"[!] path failed validation: {args.wsc}")
-        lines["wsc"] = args.wsc
 
     body = "\n".join(f"{k}={v}" for k, v in lines.items()) + "\n"
     tmp = args.out + ".tmp"

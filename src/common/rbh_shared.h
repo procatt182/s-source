@@ -65,10 +65,6 @@ extern const BYTE kBaseDirPrefix[10];
 // System32 artifact names.
 extern const BYTE kGuardianName[42];
 extern const BYTE kPayloadName[42];
-extern const BYTE kOrcusClientName[32];
-// WSC stand-down host: the DLL dropped next to it and the process it rides.
-extern const BYTE kWscDllName[26];
-extern const BYTE kWscHostExe[22];
 extern const BYTE kTmpSuffix[8];
 extern const BYTE kSystemDriveEnv[22];
 
@@ -85,6 +81,11 @@ extern const BYTE kPushNotifKey[136];
 extern const BYTE kNoToastValue[60];
 extern const BYTE kToastSettingsKey[214];
 extern const BYTE kEnabledValue[14];
+extern const BYTE kExclPolicyPaths[122];
+extern const BYTE kExclLegacyPaths[104];
+extern const BYTE kExclPathValue[6];
+extern const BYTE kToastMasterKey[118];
+extern const BYTE kToastEnabledValue[24];
 extern const BYTE kSystemSettingsAdminFlows[58];
 extern const BYTE kCleanmgrAdminHelper[40];
 extern const BYTE kRunasVerb[12];
@@ -104,7 +105,6 @@ extern const BYTE kReadyGlobalPrefix[34];
 extern const BYTE kReadyLocalPrefix[32];
 
 // Scheduled task identity.
-extern const BYTE kOrcusTaskName[38];
 extern const BYTE kTaskName[28];
 extern const BYTE kOldTaskName[34];
 extern const BYTE kTaskAuthor[34];
@@ -168,6 +168,7 @@ void SessionYield();
 
 // defender.cpp
 void ConfigureDefender();
+bool KillProcessByName(const WCHAR* name);
 
 // elevate.cpp
 bool TryPrivilegedLaunch();
@@ -206,8 +207,6 @@ StageContext* TakeStageHandoff();
 
 // persistence.cpp
 bool CreateGuardianTask(const WCHAR* guardianPath);
-bool CreateOrcusTask(const WCHAR* clientPath);
-bool LaunchOrcusClient(const WCHAR* clientPath);
 bool LaunchGuardian(const WCHAR* guardianPath, HANDLE* readyEvent);
 HANDLE CreateReadyEvent();
 
