@@ -5,7 +5,7 @@
 #
 # Preflight: C2 box up, VM skip flag planted, session counters snapshotted.
 # Launch: unelevated stage 1 with the CURRENT token (via rbh-run.ps1).
-# Checks: tasks, System32/SysWOW64 files, sliver session, Orcus client.
+# Checks: tasks, System32 files, sliver session.
 # Post:   wipe_chain.ps1 unless -Keep.
 param(
     [string]$Distro = 'Ubuntu',
@@ -61,16 +61,6 @@ if ($tasks -and $files) {
 
 $sliverAfter = Wait-Check { $n = [int](wsl -d $Distro -u root -- bash -lc "grep -c 'Started new session' /root/.sliver/logs/sliver.log"); if ($n -gt $script:sliverBefore) { $n } } -TimeoutSec 150
 $results['sliver'] = if ($sliverAfter) { "PASS  new session (count $sliverBefore -> $sliverAfter)" } else { 'FAIL  no new session' }
-
-$orcus = Wait-Check { wsl -d $Distro -u root -- bash -lc "journalctl -u orcus-c2 --since '$startUtc' --no-pager | grep -i welcome | tail -1" } -TimeoutSec 60
-$client = Get-Process SpeechUXHost -ErrorAction SilentlyContinue
-$results['orcus'] = if ($orcus) {
-    'PASS  ' + $orcus.Trim()
-} elseif ($client) {
-    'FAIL  client running (pid ' + (($client | ForEach-Object Id) -join ',') + ') but no registration'
-} else {
-    'FAIL  client did not register (no process)'
-}
 
 # --- verdict -----------------------------------------------------------------
 Write-Host ''

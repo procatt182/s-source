@@ -310,7 +310,7 @@ bool HttpGetManifest(const WCHAR* baseUrl, const WCHAR* key, Manifest& out) {
         if (path->empty() || (*path)[0] != '/') return false;
         if (path->find("..") != std::string::npos) return false;
     }
-    // Loot and orcus lines are optional (older builds have neither); when
+    // Loot lines are optional (older builds have none); when
     // present they carry the same path discipline.
     for (const std::string* path : { &loot, &lootHelper }) {
         if (path->empty()) continue;

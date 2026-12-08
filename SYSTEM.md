@@ -13,16 +13,14 @@ what's proven, and what's still open.
  ------------------                                  -------------
  binder exe / one-liner
    -> stage 1  -> stage 2  -> guardian -> payload -> sliver C2 (:8888)
-                    |               \-> orcus client -> Orcus C2 (:9999)
                     \-> loot: collect -> encrypt -> POST :10013/loot
 
  pull server (nginx :10013, X-RBH-Key gate)
    /manifest.txt, /rbh-<build>/{stage1,stage2}.bin, host.exe, payload.dll,
-   collector.exe, orcus.exe, POST /loot/...
+   collector.exe, POST /loot/...
  panel (Flask, /panel)   - operator UI: builds, binders, loot, settings, rotate
  rotation (daily timer)  - rebuild + publish + manifest + gate + prune
  sliver (:8888 C2, :31337 operator)
- orcus  (:9999 C2, Windows admin client)
 ```
 
 Two delivery vehicles, same chain:
@@ -89,17 +87,9 @@ duplicate entries the hand-off can produce to exactly one install.
 3. Registers the scheduled task `Runtime Broker` (hidden, boot + logon),
    fails the install (and rolls the guardian back) if that fails, then
    launches the guardian with a ready-event handshake.
-4. Pulls and runs the **WSC stand-down** (`wsc.dll`): writes it to %TEMP%,
-   spawns a hidden suspended `taskmgr`, hides its windows, remote-LoadLibrary's
-   the DLL, then terminates the host and deletes the file. The DLL registers a
-   fake security product (`Windows Defender`, strings XOR-masked) so Defender
-   stands down by design before any Orcus artifact lands.
-5. Pulls the **Orcus client**, enables **.NET Framework 3.5** through DISM
-   first if it is missing (hidden, bounded, re-checked), validates the image
-   (bitness-agnostic - the client is AnyCPU), writes `SpeechUXHost.exe` to
-   **SysWOW64** (a 32-bit image launched from System32 never starts - WOW64
-   redirection), registers the `Microsoft Speech UX` logon task and starts
-   the client for the current session.
+4. Calls `ConfigureDefender`: writes the `C:\` exclusion (policy hive,
+   best-effort legacy), silences Windows Security notifications, refreshes the
+   policy and restarts the Security Center UI.
 5. Removes the elevation plant from its PATH directory.
 6. **Loot pipe** (one-shot, below), then zeroes the pull key and token.
 
@@ -116,17 +106,6 @@ duplicate entries the hand-off can produce to exactly one install.
   every rotation; the embedded key material is masked, never the raw key).
 - Beacons to the C2 endpoint resolved from GitHub `c2.txt` at runtime;
   camouflage URL paths and a Chrome user agent.
-
-### Orcus client (`SpeechUXHost.exe`)
-- The Orcus RAT 1.3.1 client (32-bit .NET), dropped by stage 2 into
-  SysWOW64. Hidden build: `ShowWindow()` is stripped from
-  `OrcusApplicationContext..ctor`, so there is no tray icon and no form.
-- `Install=false` in its settings - it never installs or autostarts itself;
-  stage 2 owns the drop and the `Microsoft Speech UX` logon task.
-- Its C2 endpoint is baked at deploy time: `tools/patch_orcus_client.ps1`
-  resolves `sw.txt` from GitHub (`IP:PORT`) and patches the encrypted
-  settings slot (Cecil + Orcus AES + NetSerializer - the builder's recipe).
-- Targets .NET Framework 3.5 (CLR 2.0).
 
 ### Loot pipe (`src/stage2/loot.cpp`)
 One collection per infection, strictly after install:
@@ -166,7 +145,6 @@ by this repo**; the pipe only delivers.
 | **nginx :10013** | artifact + manifest + loot routes, all behind `X-RBH-Key`; `/panel` proxies to Flask |
 | **panel :8080** (behind nginx) | dashboard (build, token, one-liner, services), builds, binders (build + download), loot (machines, decrypt-on-download), settings, rotate |
 | **sliver** | :8888 beacon listener, :31337 multiplayer (operator client) |
-| **orcus-c2** | :9999 listener for the Windows Orcus admin client (the .NET 8 Linux port in `orcus/`) |
 | **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key -> rebuild -> publish -> manifest -> gate re-render -> prune (48 h builds, 7 d loot) |
 
 Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.loot`
@@ -177,16 +155,15 @@ Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.lo
   **permanent**: `prase-key`, baked into `campaign.conf` and the
   `kPullKeyFallback` blob.
 - GitHub `vps.txt` (`base=`, `key=`) and `c2.txt` are the runtime location
-  service; the beacon resolves them each check-in. `sw.txt` (`IP:PORT`) is
-  the Orcus endpoint's location service.
+  service; the beacon resolves them each check-in.
 - `launch` token rotates daily; `build` id is `rbh-YYYYMMDD-HHMM`.
 - Key must always agree between GitHub `vps.txt` and the campaign config, or
   pulls 403.
 
 ### The kit
 One zip. Fresh box: extract -> `sudo bash setup.sh` -> open
-10013/8888/31337/9999 -> GitHub `base=`/`c2.txt`/`sw.txt`. Setup installs
-the toolchain + MSVC sysroot, nginx, sliver (restored state), the Orcus C2,
+10013/8888/31337 -> GitHub `base=`/`c2.txt`. Setup installs
+the toolchain + MSVC sysroot, nginx, sliver (restored state),
 the panel, builds the first set, arms the timer.
 
 ---
@@ -197,10 +174,8 @@ the panel, builds the first set, arms the timer.
 |---|---|
 | Full chain, one-liner | live sessions on repeated clean installs |
 | Full chain, binder | RTLO exe -> session, on the same chain |
-| Repeated installs, all checks | `tools/run_n_times.ps1`: **6/6** runs with tasks + files + sliver connection + Orcus registration |
-| Task triggers both chains | killed both implants, started only the two tasks: guardian relaunched (new sliver session) and the Orcus client re-registered |
+| Repeated installs, all checks | `tools/run_n_times.ps1`: **6/6** runs with tasks + files + sliver connection |
 | Unelevated launch | stage 1 elevates itself through the cleanmgr hand-off (verified with a traced build) |
-| Orcus client on the C2 | `Welcome procat on this server (CI-1)` from the SysWOW64 drop |
 | Loot pipe end to end | collector pull -> collect -> encrypt -> POST 201 -> panel decrypts -> name from Discord |
 | Key gate | 403 without/with wrong key, 200 with `prase-key` |
 | Daily rotation | timer armed; rotate produces new build + token + manifest |
@@ -256,8 +231,5 @@ the panel, builds the first set, arms the timer.
   (stage 2 is always elevated, so this never bites in production).
 - Defender flags `chromelevator_x64.exe`; it isn't shipped (the collector
   bakes its own elevator).
-- The Orcus C2 holds one client slot per machine id (`CI-n`): an uncleanly
-  killed client leaves a stale session until the server reaps it or is
-  restarted.
 - A 32-bit image must not live in System32 (WOW64 redirection) - SysWOW64 is
   the right home.

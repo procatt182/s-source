@@ -31,9 +31,6 @@ automatic.
 4. Installs the bundled sliver binary and restores the bundled `~/.sliver`
    state - **old implants keep their session keys** and re-register on their
    next check-in.
-5. Installs the **Orcus C2** (.NET 8 port, self-contained) as
-   `orcus-c2.service` on `ORCUS_PORT` - the second control server, driven by
-   the Windows Orcus admin.
 6. Writes the nginx site from `config/campaign.conf` (X-RBH-Key + port).
 7. Builds the first artifact set with `build.sh` (clang-cl + lld-link), then
    publishes it and writes `manifest.txt`.
@@ -53,10 +50,9 @@ automatic.
 
     setup.sh              - full bootstrap (root)
     build.sh              - Linux chain build (clang-cl + lld-link)
-    config/campaign.conf  - KEY / BASE_URL / PORT / C2_PORT / ORCUS_* / PANEL_* / offload
+    config/campaign.conf  - KEY / BASE_URL / PORT / C2_PORT / PANEL_* / offload
     nginx/rbh.conf        - pull-server config + panel proxy (templated by setup.sh)
     systemd/              - rbh-rotate timer + sliver daemon + rbh-panel units
-    orcus/                - Orcus C2: server publish, config, systemd unit
     tools/                - build + rotation tooling (all python/bash)
     base/                 - shellcode.bin + payload.key + slots.json + collector.exe
     sliver/               - sliver-server binary + ~/.sliver state backup
@@ -71,7 +67,6 @@ automatic.
 | 10013 | nginx: pull server, loot POST, panel (loopback-only) |
 | 8888 | sliver HTTP C2 listener |
 | 31337 | sliver multiplayer (operator client) |
-| 9999 | Orcus C2 (`ORCUS_PORT`, Windows admin connects here) |
 
 ## Operator panel
 
@@ -82,7 +77,7 @@ nginx: reach it through an SSH tunnel.
 - Campaign card: build ID, daily launch token (copy), pull URL + key
 - One-liner rendered with today's values (copy)
 - GitHub values shown live from vps.txt / c2.txt (auto-fill, resolved IPs)
-- Services: nginx, sliver, orcus, rotation
+- Services: nginx, sliver, rotation
 - Settings form: update baked base/key + panel password (applies next rotate)
 - Rotate now: full cycle from the browser - new build, token, payload key
 - Builds: every published build with per-file downloads
@@ -129,7 +124,7 @@ regenerates on first connection and needs no backup.
 - `set_strings.py` rewrites the baked slots at fixed byte width and
   round-trip-verifies; a value that doesn't fit the slot aborts the rotation
   rather than corrupting anything.
-- The sliver binary is ~333 MiB (embedded assets); with the Orcus C2 payload
-  the kit zip is roughly 350 MB.
+- The sliver binary is ~333 MiB (embedded assets); the kit zip is roughly
+  350 MB.
 - `/s` serves the runnable stage 1 EXE of the newest build (key-gated) -
   the one-liner delivery path next to the binder.

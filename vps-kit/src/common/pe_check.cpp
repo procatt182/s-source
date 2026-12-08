@@ -59,7 +59,7 @@ bool ValidatePe64(const BYTE* data, SIZE_T size, bool requireDll) {
     return true;
 }
 
-// Bitness-agnostic shape check for artifacts we don't map (the Orcus client
+// Bitness-agnostic shape check for artifacts we don't map (dropped payloads
 // is an AnyCPU .NET exe, so ValidatePe64's PE32+/AMD64 requirement rejects it).
 bool ValidatePeImage(const BYTE* data, SIZE_T size) {
     if (!data || size < sizeof(IMAGE_DOS_HEADER)) return false;

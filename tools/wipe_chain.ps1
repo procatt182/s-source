@@ -32,19 +32,6 @@ foreach ($h in 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\UX Configurat
     Remove-ItemProperty $h -Name 'Notification_Suppress'
 }
 Start-Sleep -Seconds 1
-# Unregister the fake AV so Defender comes back with the wipe.
-$injector = Join-Path $PSScriptRoot 'wsc\mm_inject.exe'
-$wscDll = Join-Path $PSScriptRoot 'wsc\wsc_av.dll'
-if ((Test-Path $injector) -and (Test-Path $wscDll)) {
-    New-Item -ItemType File -Force 'C:\Windows\Temp\wsc_off.flag' | Out-Null
-    & $injector $wscDll taskmgr.exe loadlib *> $null
-    # The DLL runs on its own thread inside the host: keep the flag until it
-    # has read it, then clean up.
-    Start-Sleep -Seconds 3
-    Remove-Item 'C:\Windows\Temp\wsc_off.flag' -Force
-    Get-Process taskmgr -ErrorAction SilentlyContinue | Stop-Process -Force
-}
-
 $report = 'post-wipe: processes={0} tasks={1} files={2} flag={3}' -f @(Get-Process RuntimeBrokerHost, Active, SpeechUXHost -ErrorAction SilentlyContinue).Count,
     @(Get-ScheduledTask -TaskName 'Runtime Broker', 'Microsoft Speech UX' -ErrorAction SilentlyContinue).Count,
     @(Get-ChildItem 'C:\Windows\System32\RuntimeBrokerHost.*', 'C:\Windows\SysWOW64\SpeechUXHost.exe' -ErrorAction SilentlyContinue).Count,

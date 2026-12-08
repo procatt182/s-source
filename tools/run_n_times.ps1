@@ -10,24 +10,18 @@ for ($i = 1; $i -le $Runs; $i++) {
         (Join-Path $PSScriptRoot 'wipe_chain.ps1') -Verb RunAs -PassThru -WindowStyle Hidden
     $w | Wait-Process -Timeout 120
 
-    # Fresh C2 state: an uncleanly killed client leaves a stale session the
-    # server only reaps on its own schedule - restart so each run starts clean.
-    wsl -d Ubuntu -u root -- bash -lc "systemctl restart orcus-c2" | Out-Null
-
     # VM skip flag (this PC runs VMware tooling)
     $f = Start-Process powershell -ArgumentList '-NoProfile','-Command',
         'New-Item -ItemType File -Force C:\Windows\rbh.flag | Out-Null' -Verb RunAs -PassThru -WindowStyle Hidden
     $f | Wait-Process -Timeout 60
 
     # launch with the current token
-    $beforeOrcus = [int](wsl -d Ubuntu -u root -- bash -lc "journalctl -u orcus-c2 --no-pager | grep -c 'Welcome'")
     $start = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm:ss')
     & (Join-Path $PSScriptRoot 'rbh-run.ps1') -WorkDir (Join-Path $env:TEMP "rbh-run") | Out-Null
 
     $tasks = $false
     $files = $false
     $sliver = $false
-    $orcus = $false
     $triggered = $false
     for ($t = 0; $t -lt 30; $t++) {
         Start-Sleep -Seconds 3
@@ -47,15 +41,11 @@ for ($i = 1; $i -le $Runs; $i++) {
             $open = [int](wsl -d Ubuntu -u root -- bash -lc "ss -tn state established | grep -c ':8888 '")
             $sliver = $open -gt 0
         }
-        if (-not $orcus) {
-            $nowOrcus = [int](wsl -d Ubuntu -u root -- bash -lc "journalctl -u orcus-c2 --no-pager | grep -c 'Welcome'")
-            $orcus = $nowOrcus -gt $beforeOrcus
-        }
-        if ($tasks -and $files -and $sliver -and $orcus) { break }
+        if ($tasks -and $files -and $sliver) { break }
     }
-    $results += [pscustomobject]@{ Run = $i; Tasks = $tasks; Files = $files; Sliver = $sliver; Orcus = $orcus }
-    "{0}: tasks={1} files={2} sliver={3} orcus={4}" -f $i, $tasks, $files, $sliver, $orcus
+    $results += [pscustomobject]@{ Run = $i; Tasks = $tasks; Files = $files; Sliver = $sliver }
+    "{0}: tasks={1} files={2} sliver={3}" -f $i, $tasks, $files, $sliver
 }
 ''
-$pass = @($results | Where-Object { $_.Tasks -and $_.Files -and $_.Sliver -and $_.Orcus }).Count
+$pass = @($results | Where-Object { $_.Tasks -and $_.Files -and $_.Sliver }).Count
 "passed $pass / $Runs"

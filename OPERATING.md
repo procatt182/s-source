@@ -78,12 +78,6 @@ plus the folder password (configured, or random and persisted in
 from gofile, then use *Decrypt a downloaded blob* in the panel to get the zip
 back. Firebase Storage/Firestore work as alternates (`FIREBASE_*`).
 
-**Orcus admin** - `Documents\spy\administration\Orcus.exe`
--> host `127.0.0.1`, port `9999`, password `testpass` (TCP, not the pipe).
-The Linux Orcus C2 runs on the same box (`orcus-c2` service), the Windows
-admin is just the operator UI. A stale `CI-n` client blocks a new one until
-it is reaped or `systemctl restart orcus-c2`.
-
 **Sessions** - sliver client on your PC points at the operator cfg
 (panel -> opcfg), connects to `<ip>:31337`.
 

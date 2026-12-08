@@ -50,7 +50,7 @@ PATTERN = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
 LOOT_BUILD_RE = re.compile(r"^rbh-[0-9]{8}-[0-9]{4}$")
 LOOT_SERIAL_RE = re.compile(r"^[0-9A-Fa-f]{8}$")
 LOOT_STAMP_RE = re.compile(r"^[0-9]{8}_[0-9]{6}$")
-FILES = {"stage1.bin", "stage1.exe", "stage2.bin", "host.exe", "payload.dll", "manifest.txt", "collector.exe", "orcus.exe"}
+FILES = {"stage1.bin", "stage1.exe", "stage2.bin", "host.exe", "payload.dll", "manifest.txt", "collector.exe"}
 BINDER_TYPES = {"pdf", "docx", "xlsx", "pptx", "png", "mp4", "jar"}
 LOOT_MAGIC = b"LOOT01"
 LOOT_NONCE_LEN = 12
@@ -342,7 +342,6 @@ def dashboard():
                            one_liner=one_liner, services={
                                "nginx": active("nginx"),
                                "sliver": active("sliver"),
-        "orcus": active("orcus-c2"),
                                "rotation": active("rbh-rotate.timer"),
                            }, github=github_values(),
                            last_log=strip_warnings(last_log)[-6000:])
