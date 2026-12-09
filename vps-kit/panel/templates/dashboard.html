@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}prase rat - dashboard{% endblock %}
 {% block main %}
+{% if rotating %}<meta http-equiv="refresh" content="5">{% endif %}
 
 <div class="page-head">
     <div>
@@ -54,8 +55,13 @@
               data-confirm="Rotate now? A new build id, launch token and payload key are generated, and old implants keep working through GitHub.">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <div class="row">
-                <button>rotate now</button>
+                <button {% if rotating %}disabled{% endif %}>rotate now</button>
+                {% if rotating %}
+                <span class="badge accent"><span class="dot"></span>rotation in progress</span>
+                <span class="muted" style="font-size:12px">this page refreshes itself every 5 s</span>
+                {% else %}
                 <span class="muted" style="font-size:12px">rebuild + publish + prune, a couple of minutes</span>
+                {% endif %}
             </div>
         </form>
     </div>

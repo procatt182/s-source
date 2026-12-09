@@ -349,6 +349,7 @@ def dashboard():
                  f'-o "%TEMP%\\s.exe" && "%TEMP%\\s.exe" --rbh-run={launch}')
     last_log = LOG.read_text(errors="replace") if LOG.is_file() else journal_tail("rbh-rotate")
     return render_template("dashboard.html", c=c, m=m, launch=launch,
+                           rotating=BUILD_LOCK.locked(),
                            one_liner=one_liner, services={
                                "nginx": active("nginx"),
                                "sliver": active("sliver"),
