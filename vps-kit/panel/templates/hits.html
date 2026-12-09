@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}prase rat - hits{% endblock %}
+{% block main %}
+
+<div class="page-head">
+    <div>
+        <h1>Hits</h1>
+        <div class="sub">every new session, exact time in Sofia (Bulgaria)</div>
+    </div>
+    <div class="actions"><span class="badge">{{ entries | length }} hit{{ 's' if entries | length != 1 }}</span></div>
+</div>
+
+<div class="card">
+    {% if not entries %}
+        <div class="empty">
+            No hits yet. A hit appears the moment a new sliver session starts.
+        </div>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>when (Europe/Sofia)</th>
+                <th>session name</th>
+                <th>session id</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in entries %}
+            <tr>
+                <td>{{ h.when }}</td>
+                <td>{{ h.label }}</td>
+                <td><span class="secret">{{ h.session }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+{% endblock %}
