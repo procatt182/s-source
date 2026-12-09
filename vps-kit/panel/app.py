@@ -23,6 +23,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import threading
@@ -1259,8 +1260,15 @@ def binders_build():
                 error = "Binder build produced no output — see the log below."
             else:
                 newest = max(files, key=lambda p: p.stat().st_mtime)
-                result_file = newest.name
-                result_rendered = rendered_form(newest.name)
+                # .pif twin: Explorer always hides that extension and the
+                # association runs the PE itself, so "Invoice.pdf.pif" reads
+                # as "Invoice.pdf" with no RTLO and no target line. Same
+                # bytes, so the .exe form stays available too.
+                pif = bdir / (name + ".pif")
+                if not pif.exists():
+                    shutil.copy2(newest, pif)
+                result_file = pif.name
+                result_rendered = name
         except (OSError, ValueError):
             error = "Binder build produced no output — see the log below."
 

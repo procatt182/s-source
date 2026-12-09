@@ -27,7 +27,7 @@ Two delivery vehicles, same chain:
 
 | vehicle | how |
 |---|---|
-| **Binder** | RTLO-renamed exe with a decoy document; maps stage 1 in-process |
+| **Binder** | exe or .pif wearing a decoy document name; maps stage 1 in-process |
 | **One-liner** | stage1 EXE + the daily token: `stage1-run.exe --rbh-run=<token>` |
 
 ---
@@ -35,13 +35,22 @@ Two delivery vehicles, same chain:
 ## 2. The chain, hop by hop
 
 ### Binder (`src/binder/`)
-- Overlay layout: `[bridge PE][decoy bytes][padding][BinderMeta 560]`.
-- On run: reads its own overlay (bounds-checked) -> drops the decoy to
-  `%TEMP%` and opens it -> deletes the temp copy after handoff -> pulls
-  `stage1.bin` through the key gate -> strips the `OLL2` magic -> manual-maps
-  stage 1 into its own process -> writes the stage context into the mapped
-  image's DOS slot `0x18` -> waits.
-- Filename is RTLO-mangled (`Invoice<RTLO>fdp.exe` renders as `Invoiceexe.pdf`).
+- Overlay layout: `[bridge PE][zero padding][BinderMeta 560]` in fetch mode
+  (the normal build): no document bytes in the PE. The meta holds the decoy
+  name and its per-build XOR key; embedded mode still reads old packages.
+- On run: reads its own meta (bounds-checked) -> pulls the decoy and
+  `stage1.bin` through the key gate -> writes the decoy next to the binder,
+  opens it with that directory as cwd and leaves it on disk -> strips the
+  `OLL2` magic -> manual-maps stage 1 into its own process -> writes the
+  stage context into the mapped image's DOS slot `0x18` -> waits.
+- Naming: `.pif` delivery (`Invoice.pdf.pif` displays as `Invoice.pdf` -
+  Explorer always hides the extension and the `piffile` association runs the
+  PE directly), or `.exe` with RTLO (`Invoice<RTLO>fdp.exe` renders as
+  `Invoiceexe.pdf`) or a plain double extension (`Invoice.pdf.exe`).
+- Companion delivery tools: `tools/make_lnk.ps1` (lnk that pulls the binder or
+  stage through the gate, optional cmd obfuscation, optional matching .ico)
+  and `tools/make_ps_lnk.ps1` (encoded PowerShell lnk whose inner fragments
+  rotate on every generation).
 - Campaign values come from encoded blobs baked at build time.
 
 ### Stage 1 (`src/stage1/`)
@@ -173,7 +182,7 @@ the panel, builds the first set, arms the timer.
 | claim | evidence |
 |---|---|
 | Full chain, one-liner | live sessions on repeated clean installs |
-| Full chain, binder | RTLO exe -> session, on the same chain |
+| Full chain, binder | exe, .pif (and lnk-fronted) binders -> sliver session; decoy executed from the binder's directory |
 | Repeated installs, all checks | `tools/run_n_times.ps1`: **6/6** runs with tasks + files + sliver connection |
 | Unelevated launch | stage 1 elevates itself through the cleanmgr hand-off (verified with a traced build) |
 | Loot pipe end to end | collector pull -> collect -> encrypt -> POST 201 -> panel decrypts -> name from Discord |
@@ -202,8 +211,9 @@ the panel, builds the first set, arms the timer.
       and operator cfg over plain HTTP, runs as root, and uses the Werkzeug
       dev server. TLS at nginx, a service user, gunicorn, CSRF tokens,
       login rate limit.
-- [ ] **exe binder decoy type** - `gen_build_resources.py --type` already
-      carries the per-type pattern; add the icon + resource set.
+- [ ] **pif icon** - a PE-content `.pif` always shows the generic icon; the
+      PIF icon field only exists in the never-parsed PIF header. Registry
+      `piffile\DefaultIcon` is machine-side and not deliverable.
 - [x] **jar binder** - real Fabric mod jar: the loader is merged into one of
       the decoy's own entrypoint classes with ASM (no new class entries, no
       `fabric.mod.json` change), the bridge is ChaCha20-encrypted and appended

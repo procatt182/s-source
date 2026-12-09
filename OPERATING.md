@@ -55,11 +55,20 @@ The line is `stage1-run.exe --rbh-run=<token>`. Token rotates daily at
 03:17 UTC; yesterday's line is dead. `tools\rbh-run.ps1` reads the live
 manifest for you - never type a token from memory.
 
-**Binder delivery** - Binders tab â†’ upload the decoy file â†’ Build. The type
-(pdf/docx/xlsx/pptx/png/scr/jar) and display name are detected from the file
-itself (an "advanced" section overrides). Double-clicks are guarded: a build
-already running refuses a second one. Victim double-clicks; the chain does
-the rest.
+**Binder delivery** - Binders tab -> upload the decoy file -> Build. The type
+(pdf/docx/xlsx/pptx/png/mp4/xml/ppt/exe/scr/jar) and display name are detected
+from the file itself (an "advanced" section overrides). Double-clicks are
+guarded: a build already running refuses a second one. Each build also
+publishes a `.pif` twin of the binder: Explorer always hides that extension
+and the association runs the PE, so `Invoice.pdf.pif` reads as
+`Invoice.pdf` with no RTLO and no visible target line. Victim double-clicks;
+the chain does the rest.
+
+**lnk delivery** - `tools\make_lnk.ps1` cuts a shortcut that pulls the binder
+(or stage 1) through the key gate: `.lnk` is always hidden too, `-Obfuscate`
+splits the URL across cmd variables, `-Type` copies the matching binder
+`.ico` next to it. `tools\make_ps_lnk.ps1` does the same with an encoded
+PowerShell payload whose inner fragments rotate on every generation.
 
 **Mod-jar delivery** - Binders tab -> type `jar` -> name it like a mod
 (`Sodium-0.5.8.jar`). This is a real Fabric mod jar: the victim drops it in
