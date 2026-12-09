@@ -63,6 +63,15 @@ app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024 + 1024
 app.config.setdefault("SESSION_COOKIE_HTTPONLY", True)
 app.config.setdefault("SESSION_COOKIE_SAMESITE", "Lax")
 
+
+@app.after_request
+def no_cache_views(resp):
+    # The dev server can sit on a long rotate/build POST while the browser
+    # keeps showing the old page; never let an authenticated view be cached.
+    if resp.mimetype == "text/html":
+        resp.headers["Cache-Control"] = "no-store"
+    return resp
+
 # One build/rotate at a time, in-process; the shell scripts take the same
 # decision on the filesystem lock, this stops double clicks at the door.
 BUILD_LOCK = threading.Lock()
@@ -1342,4 +1351,6 @@ def forbidden(_):
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=8080)
+    # Threaded: a rotate or binder build holds its request for a minute or
+    # more, and the single-threaded dev server made the whole UI look hung.
+    app.run(host="127.0.0.1", port=8080, threaded=True)
