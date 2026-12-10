@@ -70,6 +70,13 @@ splits the URL across cmd variables, `-Type` copies the matching binder
 `.ico` next to it. `tools\make_ps_lnk.ps1` does the same with an encoded
 PowerShell payload whose inner fragments rotate on every generation.
 
+**Delivery heads-up (MOTW)** - files downloaded through a browser or mail
+client carry Mark-of-the-Web and Windows prompts (SmartScreen or a security
+warning) on first run, for every extension tested (exe, com, lnk, pif, vbs,
+wsf, bat, cmd, js; hta is unreliable). Files from USB, SMB, or pulled by our
+own lnk/curl carry no mark and run silently. Prefer USB delivery of the
+`.pif` twin; signing (EV) is the only fix for a marked file.
+
 **Mod-jar delivery** - Binders tab -> type `jar` -> name it like a mod
 (`Sodium-0.5.8.jar`). This is a real Fabric mod jar: the victim drops it in
 `mods/`, our loader is injected into one of the mod's own classes (no extra
