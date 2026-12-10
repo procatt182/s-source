@@ -41,6 +41,8 @@ from pathlib import Path
 from flask import (Flask, Response, abort, flash, redirect, render_template,
                    request, send_file, session, url_for)
 
+import sliver_api  # gRPC client for the console; reports its own availability
+
 ROOT = Path(os.environ.get("RBH_ROOT", "/opt/rbh-builder"))
 CONF = ROOT / "config" / "campaign.conf"
 PAYLOAD = Path("/srv/payload")
@@ -561,6 +563,90 @@ def opcfg():
     if not path:
         abort(404)
     return send_file(path, as_attachment=True)
+
+
+# --- console: run commands in a live session over sliver's gRPC ---------------
+# Every command is written to an append-only audit log first-class: who ran
+# what, in which session, and what status came back. The panel only ever
+# talks to sliver through sliver_api (never the shell).
+
+CONSOLE_AUDIT = ROOT / "logs" / "console_audit.jsonl"
+CONSOLE_AUDIT_SHOWN = 50
+
+
+def console_audit_entries(limit: int = CONSOLE_AUDIT_SHOWN) -> list:
+    if not CONSOLE_AUDIT.is_file():
+        return []
+    out = []
+    for line in CONSOLE_AUDIT.read_text(errors="replace").splitlines()[-limit:]:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        try:
+            e["when"] = datetime.fromtimestamp(float(e.get("ts") or 0), SOFIA) \
+                .strftime("%Y-%m-%d %H:%M:%S")
+        except (ValueError, OSError):
+            e["when"] = "?"
+        out.append(e)
+    return out[::-1]
+
+
+def console_audit_append(entry: dict) -> None:
+    CONSOLE_AUDIT.parent.mkdir(parents=True, exist_ok=True)
+    with CONSOLE_AUDIT.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def console_sessions():
+    """(sessions with a display timestamp, error string or '')."""
+    try:
+        ss = sliver_api.sessions()
+    except Exception as exc:
+        return [], str(exc)
+    for s in ss:
+        try:
+            s["when"] = datetime.fromtimestamp(s["checkin"], SOFIA) \
+                .strftime("%Y-%m-%d %H:%M:%S")
+        except (KeyError, ValueError, OSError):
+            s["when"] = "?"
+    return ss, ""
+
+
+@app.route("/console")
+@admin_required
+def console_page():
+    ss, err = console_sessions()
+    return render_template("console.html", sessions=ss, audit=console_audit_entries(),
+                           error=err or None, result=None, last_command="")
+
+
+@app.route("/console/run", methods=["POST"])
+@admin_required
+def console_run():
+    session_id = (request.form.get("session_id") or "").strip()
+    command = (request.form.get("command") or "").strip()
+    ss, err = console_sessions()
+    target = next((s for s in ss if s["id"] == session_id), None)
+    result = None
+    if not err and target and command:
+        status = "error"
+        try:
+            resp = sliver_api.execute(session_id, command)
+            result = {"ok": resp["status"] == 0, "status": resp["status"],
+                      "stdout": resp["stdout"], "stderr": resp["stderr"]}
+            status = resp["status"]
+        except Exception as exc:
+            err = str(exc)
+        console_audit_append({
+            "ts": time.time(), "user": session.get("user"),
+            "session_id": session_id, "session_name": target["name"],
+            "command": command, "status": status,
+        })
+    elif not err:
+        err = "Pick a live session and type a command."
+    return render_template("console.html", sessions=ss, audit=console_audit_entries(),
+                           error=err or None, result=result, last_command=command)
 
 
 @app.route("/rotate", methods=["POST"])

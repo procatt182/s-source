@@ -32,6 +32,7 @@
     {% if admin %}
     <a class="navlink {{ 'active' if request.endpoint == 'dashboard' }}" href="{{ url_for('dashboard') }}">Dashboard</a>
     <a class="navlink {{ 'active' if request.endpoint == 'builds_page' }}" href="{{ url_for('builds_page') }}">Builds</a>
+    <a class="navlink {{ 'active' if request.endpoint in ('console_page', 'console_run') }}" href="{{ url_for('console_page') }}">Console</a>
     {% endif %}
     <a class="navlink {{ 'active' if request.endpoint in ('binders_page', 'binders_build') }}" href="{{ url_for('binders_page') }}">Binders</a>
     <a class="navlink {{ 'active' if request.endpoint == 'loot' }}" href="{{ url_for('loot') }}">Loot</a>

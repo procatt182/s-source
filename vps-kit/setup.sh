@@ -118,7 +118,7 @@ mkdir -p /srv/payload "$BUILDER/build"
 "$BUILDER/tools/rotate.sh"
 
 echo "[+] operator panel"
-apt-get install -y -qq python3-flask
+apt-get install -y -qq python3-flask python3-grpcio python3-protobuf
 mkdir -p "$BUILDER/logs" "$BUILDER/panel"
 # Session secret for the panel's cookies.
 if [[ ! -f "$BUILDER/panel/secret.key" ]]; then
