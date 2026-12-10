@@ -7,7 +7,10 @@
         <h1>Builds</h1>
         <div class="sub">every artifact set published to the pull server</div>
     </div>
-    <div class="actions"><span class="badge">{{ builds | length }} total</span></div>
+    <div class="actions">
+        <span class="badge">{{ builds | length }} total</span>
+        <a class="btn ghost small" href="{{ url_for('builds_diff') }}">compare builds</a>
+    </div>
 </div>
 
 <div class="card">

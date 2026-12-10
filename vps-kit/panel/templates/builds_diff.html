@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}prase rat - build diff{% endblock %}
+{% block main %}
+
+<div class="page-head">
+    <div>
+        <h1>Build diff</h1>
+        <div class="sub">artifact hashes side by side - spot what changed between two builds</div>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="{{ url_for('builds_diff') }}">
+        <div class="row">
+            <select name="a" style="max-width:220px">
+                {% for n in builds %}<option value="{{ n }}" {{ 'selected' if n == a }}>{{ n }}</option>{% endfor %}
+            </select>
+            <span class="muted">vs</span>
+            <select name="b" style="max-width:220px">
+                {% for n in builds %}<option value="{{ n }}" {{ 'selected' if n == b }}>{{ n }}</option>{% endfor %}
+            </select>
+            <button class="ghost">compare</button>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    {% if not rows %}
+        <div class="empty">Pick two published builds to compare.</div>
+    {% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>artifact</th>
+                <th>{{ a }}</th>
+                <th>{{ b }}</th>
+                <th>status</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr>
+                <td class="mono">{{ r.name }}</td>
+                <td>{% if r.a %}{{ (r.a.size / 1024) | round(1) }} KB <span class="muted mono">{{ r.a.hash[:10] }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+                <td>{% if r.b %}{{ (r.b.size / 1024) | round(1) }} KB <span class="muted mono">{{ r.b.hash[:10] }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+                <td>
+                    {% if r.status == 'same' %}<span class="badge ok">same</span>
+                    {% elif r.status == 'changed' %}<span class="badge accent">changed</span>
+                    {% else %}<span class="badge bad">missing</span>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+
+{% endblock %}

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {% block title %}prase rat - hits{% endblock %}
 {% block main %}
+<meta http-equiv="refresh" content="30">
 
 <div class="page-head">
     <div>
         <h1>Hits</h1>
-        <div class="sub">every new session, exact time in Sofia (Bulgaria)</div>
+        <div class="sub">every new session, exact time in Sofia (Bulgaria) - refreshes every 30 s</div>
     </div>
     <div class="actions">
         <span class="badge">{{ entries | length }} hit{{ 's' if entries | length != 1 }}</span>
@@ -17,8 +18,14 @@
     <form method="get" action="{{ url_for('hits') }}">
         <div class="row">
             <input type="text" name="q" value="{{ q }}" placeholder="filter by name, session or ip">
+            <select name="state" style="max-width:180px">
+                <option value="">any state</option>
+                <option value="alive" {{ 'selected' if state == 'alive' }}>alive (&lt; 5 min)</option>
+                <option value="idle" {{ 'selected' if state == 'idle' }}>idle (5-30 min)</option>
+                <option value="dead" {{ 'selected' if state == 'dead' }}>dead (&gt; 30 min)</option>
+            </select>
             <button class="ghost">search</button>
-            {% if q %}<a class="btn ghost small" href="{{ url_for('hits') }}">clear</a>{% endif %}
+            {% if q or state %}<a class="btn ghost small" href="{{ url_for('hits') }}">clear</a>{% endif %}
         </div>
     </form>
 </div>
@@ -34,6 +41,7 @@
             <tr>
                 <th>when (Europe/Sofia)</th>
                 <th>session name</th>
+                <th>state</th>
                 <th>ip</th>
                 <th>last seen</th>
                 <th>session id</th>
@@ -44,10 +52,13 @@
             <tr>
                 <td>{{ h.when }}</td>
                 <td>{{ h.label }}</td>
-                <td>{{ h.ip }}</td>
                 <td>
-                    {% if h.alive %}<span class="badge ok"><span class="dot"></span>alive{% else %}<span class="badge">{{ h.seen }}{% endif %}
+                    {% if h.state == 'alive' %}<span class="badge ok"><span class="dot"></span>alive</span>
+                    {% elif h.state == 'idle' %}<span class="badge">idle</span>
+                    {% else %}<span class="badge bad">dead</span>{% endif %}
                 </td>
+                <td>{{ h.ip }}</td>
+                <td>{{ h.seen }}</td>
                 <td><span class="secret">{{ h.session }}</span></td>
             </tr>
             {% endfor %}

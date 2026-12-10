@@ -484,6 +484,55 @@ def builds_page():
     return render_template("builds.html", builds=builds())
 
 
+DIFF_ARTIFACTS = ["stage1.bin", "stage1.exe", "stage2.bin", "host.exe",
+                  "payload.dll", "collector.exe"]
+
+
+def _sha256(path) -> str:
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def artifact_table(build: str) -> dict:
+    """name -> {size, hash} for one published build."""
+    out = {}
+    for name in DIFF_ARTIFACTS:
+        path = PAYLOAD / build / name
+        if path.is_file():
+            st = path.stat()
+            out[name] = {"size": st.st_size, "hash": _sha256(path)}
+    return out
+
+
+@app.route("/builds/diff")
+@admin_required
+def builds_diff():
+    names = [d.name for d in PAYLOAD.iterdir()
+             if d.is_dir() and PATTERN.fullmatch(d.name)] if PAYLOAD.is_dir() else []
+    names.sort(reverse=True)
+    a = request.args.get("a") or (names[0] if names else "")
+    b = request.args.get("b") or (names[1] if len(names) > 1 else "")
+    rows = []
+    if a and b and PATTERN.fullmatch(a) and PATTERN.fullmatch(b):
+        ta, tb = artifact_table(a), artifact_table(b)
+        for name in DIFF_ARTIFACTS:
+            ea, eb = ta.get(name), tb.get(name)
+            if ea and eb:
+                status = "same" if ea["hash"] == eb["hash"] else "changed"
+            elif ea or eb:
+                status = "missing"
+            else:
+                continue
+            rows.append({"name": name, "a": ea, "b": eb, "status": status})
+    return render_template("builds_diff.html", builds=names, a=a, b=b, rows=rows)
+
+
 @app.route("/builds/<name>/download/<fname>")
 @admin_required
 def download(name, fname):
@@ -1200,17 +1249,23 @@ def _hits_append(session_id: str, ts: float, ip: str) -> None:
 
 
 def _hits_touch(ip: str, ts: float) -> None:
-    """A check-in request from this IP refreshes the newest session from it."""
+    """A check-in request from this IP refreshes the newest session from it.
+
+    Only the latest session started before the request gets the update -
+    older sessions from the same NAT address must not look alive.
+    """
     if not ip:
         return
     with _hits_lock:
         hits = _hits_load()
-        changed = False
+        target = None
         for h in hits:
-            if h.get("ip") == ip and float(h.get("ts") or 0) <= ts and ts > float(h.get("last_seen") or 0):
-                h["last_seen"] = ts
-                changed = True
-        if changed:
+            if h.get("ip") != ip or float(h.get("ts") or 0) > ts:
+                continue
+            if target is None or float(h.get("ts") or 0) > float(target.get("ts") or 0):
+                target = h
+        if target is not None and ts > float(target.get("last_seen") or 0):
+            target["last_seen"] = ts
             _hits_save(hits)
 
 
@@ -1309,9 +1364,11 @@ def hits_entries() -> list:
         try:
             seen = float(h.get("last_seen") or h.get("ts") or 0)
             entry["seen"] = datetime.fromtimestamp(seen, SOFIA).strftime("%H:%M:%S")
-            entry["alive"] = (time.time() - seen) < 300
+            age = time.time() - seen
+            entry["alive"] = age < 300
+            entry["state"] = "alive" if age < 300 else ("idle" if age < 1800 else "dead")
         except (KeyError, ValueError, OSError):
-            entry["seen"], entry["alive"] = "?", False
+            entry["seen"], entry["alive"], entry["state"] = "?", False, "dead"
         out.append(entry)
     return sorted(out, key=lambda h: float(h.get("ts") or 0), reverse=True)
 
@@ -1320,13 +1377,16 @@ def hits_entries() -> list:
 @login_required
 def hits():
     q = (request.args.get("q") or "").strip()
+    state = (request.args.get("state") or "").strip()
     entries = hits_entries()
     if q:
         ql = q.lower()
         entries = [h for h in entries
                    if ql in h["label"].lower() or ql in h["session"].lower()
                    or ql in str(h.get("ip", "")).lower()]
-    return render_template("hits.html", entries=entries, q=q)
+    if state in ("alive", "idle", "dead"):
+        entries = [h for h in entries if h.get("state") == state]
+    return render_template("hits.html", entries=entries, q=q, state=state)
 
 
 @app.route("/hits/export.csv")
