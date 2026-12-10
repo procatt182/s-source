@@ -34,7 +34,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -350,6 +350,82 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+def stats_data() -> dict:
+    """Numbers for the stats tab - all derived from hits, loot and the manifest."""
+    hits_list = hits_entries()
+    machines = loot_machines()
+    m = manifest()
+    build = m.get("build", "")
+
+    per_day = {}
+    for h in hits_list:
+        try:
+            day = datetime.fromtimestamp(float(h["ts"]), SOFIA).date().isoformat()
+        except (KeyError, ValueError, OSError):
+            continue
+        per_day[day] = per_day.get(day, 0) + 1
+    today = datetime.now(SOFIA).date()
+    days = [(today - timedelta(days=n)).isoformat() for n in range(13, -1, -1)]
+    chart = [{"day": d, "count": per_day.get(d, 0)} for d in days]
+    peak = max([c["count"] for c in chart] + [1])
+
+    active = sum(1 for h in hits_list if h.get("alive"))
+    loot_count = sum(x.get("count", 0) for x in machines)
+    loot_bytes = sum(x.get("total", 0) for x in machines)
+
+    rotate_age = None
+    rot_h = rotate_healthy()
+    if rot_h.get("age") is not None:
+        rotate_age = rot_h["age"]
+
+    return {
+        "hits_total": len(hits_list),
+        "hits_today": per_day.get(today.isoformat(), 0),
+        "active": active,
+        "machines": len(machines),
+        "loot_count": loot_count,
+        "loot_bytes": loot_bytes,
+        "build": build,
+        "rotate_age_h": None if rotate_age is None else round(rotate_age / 3600, 1),
+        "rotate_ok": rot_h.get("ok", False),
+        "chart": chart,
+        "peak": peak,
+    }
+
+
+def rotate_healthy() -> dict:
+    """Age of the current build id vs now: the rotation timer's heartbeat."""
+    m = manifest()
+    build = m.get("build", "")
+    match = re.fullmatch(r"rbh-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})", build)
+    if not match:
+        return {"ok": False, "age": None, "build": build}
+    try:
+        when = datetime(*(int(x) for x in match.groups()), tzinfo=timezone.utc)
+    except ValueError:
+        return {"ok": False, "age": None, "build": build}
+    age = (datetime.now(timezone.utc) - when).total_seconds()
+    return {"ok": age < 26 * 3600, "age": age, "build": build}
+
+
+_rotation_alerted = set()
+
+
+def rotation_watchdog() -> None:
+    """Daemon: one Discord nudge if the daily rotation goes stale."""
+    while True:
+        try:
+            state = rotate_healthy()
+            build = state.get("build", "")
+            if not state.get("ok") and build and build not in _rotation_alerted:
+                _rotation_alerted.add(build)
+                age_h = round((state.get("age") or 0) / 3600, 1)
+                _notify("rotate", f"rotation stale: build {build} is {age_h} h old")
+        except Exception:
+            pass
+        time.sleep(1800)
 
 
 def build_health() -> dict:
@@ -1000,7 +1076,7 @@ def loot_upload(build, serial, stamp):
         os.replace(tmp, target)
     except OSError:
         abort(500)
-    _notify(f"loot: {serial} {build} {stamp} ({len(data)} bytes)")
+    _notify("loot", f"loot: {serial} {build} {stamp} ({len(data)} bytes)")
 
     # Offload: when an offload backend is configured, the blob leaves this
     # disk right after it lands. The name is derived here once (we hold the
@@ -1069,9 +1145,36 @@ def _hits_save(hits: list) -> None:
         pass
 
 
-def _notify(text: str) -> None:
-    """Discord webhook alert, fire-and-forget: never blocks or fails a request."""
-    url = (conf().get("DISCORD_WEBHOOK") or "").strip()
+NOTES_FILE = ROOT / "logs" / "notes.json"
+
+
+def _notes_load() -> dict:
+    try:
+        data = json.loads(NOTES_FILE.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _notes_save(notes: dict) -> None:
+    try:
+        NOTES_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = NOTES_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(notes, indent=1, sort_keys=True))
+        os.replace(tmp, NOTES_FILE)
+    except OSError:
+        pass
+
+
+def _notify(kind: str, text: str) -> None:
+    """Discord webhook alert, fire-and-forget: never blocks or fails a request.
+
+    Per-kind webhook wins (DISCORD_WEBHOOK_HITS / _LOOT / _ROTATE), the shared
+    DISCORD_WEBHOOK is the fallback, empty everywhere means silent.
+    """
+    c = conf()
+    url = (c.get("DISCORD_WEBHOOK_" + kind.upper())
+           or c.get("DISCORD_WEBHOOK") or "").strip()
     if not url:
         return
     def post():
@@ -1093,7 +1196,7 @@ def _hits_append(session_id: str, ts: float, ip: str) -> None:
         hits.append({"session": session_id, "ts": ts, "ip": ip,
                      "last_seen": ts, "name": "", "serial": ""})
         _hits_save(hits)
-    _notify(f"new hit: session {session_id[:12]} from {ip or '?'}")
+    _notify("hits", f"new hit: session {session_id[:12]} from {ip or '?'}")
 
 
 def _hits_touch(ip: str, ts: float) -> None:
@@ -1241,6 +1344,12 @@ def hits_export():
                     headers={"Content-Disposition": "attachment; filename=hits.csv"})
 
 
+@app.route("/stats")
+@login_required
+def stats():
+    return render_template("stats.html", s=stats_data())
+
+
 @app.route("/machines")
 @login_required
 def machines_page():
@@ -1265,7 +1374,25 @@ def machines_page():
         events.sort(reverse=True)
         rows.append({"machine": m, "hits": hs, "events": events[:50]})
     unknown = [h for h in hits_list if not h.get("serial")]
-    return render_template("machines.html", rows=rows, unknown=unknown)
+    return render_template("machines.html", rows=rows, unknown=unknown,
+                           notes=_notes_load())
+
+
+@app.route("/machines/<serial>/note", methods=["POST"])
+@login_required
+def machine_note(serial):
+    if not LOOT_SERIAL_RE.fullmatch(serial):
+        abort(400)
+    note = (request.form.get("note") or "").strip()[:500]
+    tags = [t.strip()[:20] for t in (request.form.get("tags") or "").split(",")
+            if t.strip()][:8]
+    notes = _notes_load()
+    if note or tags:
+        notes[serial] = {"note": note, "tags": tags}
+    else:
+        notes.pop(serial, None)
+    _notes_save(notes)
+    return redirect(url_for("machines_page"))
 
 
 @app.route("/loot")
@@ -1624,4 +1751,5 @@ if __name__ == "__main__":
     # Threaded: a rotate or binder build holds its request for a minute or
     # more, and the single-threaded dev server made the whole UI look hung.
     threading.Thread(target=hits_watcher, daemon=True).start()
+    threading.Thread(target=rotation_watchdog, daemon=True).start()
     app.run(host="127.0.0.1", port=8080, threaded=True)

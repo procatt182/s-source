@@ -37,6 +37,7 @@
     <a class="navlink {{ 'active' if request.endpoint == 'loot' }}" href="{{ url_for('loot') }}">Loot</a>
     <a class="navlink {{ 'active' if request.endpoint == 'hits' }}" href="{{ url_for('hits') }}">Hits</a>
     <a class="navlink {{ 'active' if request.endpoint == 'machines_page' }}" href="{{ url_for('machines_page') }}">Machines</a>
+    <a class="navlink {{ 'active' if request.endpoint == 'stats' }}" href="{{ url_for('stats') }}">Stats</a>
     {% if admin %}
     <a class="navlink {{ 'active' if request.endpoint in ('users_page',) }}" href="{{ url_for('users_page') }}">Users</a>
     {% endif %}

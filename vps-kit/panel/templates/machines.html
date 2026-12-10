@@ -12,16 +12,19 @@
 
 {% for row in rows %}
 {% set m = row.machine %}
+{% set n = notes.get(m.serial, {}) %}
 <div class="card">
     <div class="card-head">
         <h2>
             {% if m.name %}{{ m.name }}{% else %}Machine {{ m.serial }}{% endif %}
             <span class="muted" style="font-weight:400;font-size:12px">{{ m.serial }}</span>
         </h2>
+        {% for tag in n.get('tags', []) %}<span class="badge accent">{{ tag }}</span>{% endfor %}
         <span class="badge">{{ row.hits | length }} hit{{ 's' if row.hits | length != 1 }}</span>
         <span class="badge">{{ m.count }} loot</span>
         <span class="muted" style="font-size:12px">last {{ m.when }}</span>
     </div>
+    {% if n.get('note') %}<div class="muted" style="padding:6px 0 10px">{{ n.get('note') }}</div>{% endif %}
     <table>
         <thead><tr><th>when (Sofia)</th><th>kind</th><th>detail</th></tr></thead>
         <tbody>
@@ -34,6 +37,14 @@
             {% endfor %}
         </tbody>
     </table>
+    <form method="post" action="{{ url_for('machine_note', serial=m.serial) }}" style="margin-top:10px">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <div class="row">
+            <input type="text" name="note" value="{{ n.get('note', '') }}" placeholder="note for this machine">
+            <input type="text" name="tags" value="{{ n.get('tags', []) | join(', ') }}" placeholder="tags, comma separated" style="max-width:240px">
+            <button class="ghost small">save</button>
+        </div>
+    </form>
 </div>
 {% endfor %}
 
