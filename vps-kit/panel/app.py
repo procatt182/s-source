@@ -591,7 +591,16 @@ def settings():
         ("BASE_URL", request.form.get("base_url")),
         ("KEY", request.form.get("key")),
         ("PANEL_PASSWORD", request.form.get("panel_password")),
+        ("DISCORD_WEBHOOK", request.form.get("discord_webhook")),
+        ("DISCORD_WEBHOOK_HITS", request.form.get("discord_webhook_hits")),
+        ("DISCORD_WEBHOOK_LOOT", request.form.get("discord_webhook_loot")),
+        ("DISCORD_WEBHOOK_ROTATE", request.form.get("discord_webhook_rotate")),
     ) if v and v.strip()}
+    # Explicit clear, since an empty field means "leave unchanged" elsewhere.
+    if request.form.get("clear_webhook"):
+        for k in ("DISCORD_WEBHOOK", "DISCORD_WEBHOOK_HITS", "DISCORD_WEBHOOK_LOOT",
+                  "DISCORD_WEBHOOK_ROTATE"):
+            updates[k] = ""
 
     # Values are shell-sourced (campaign.conf) and nginx-templated - reject
     # anything that could break out of either context.
@@ -601,6 +610,9 @@ def settings():
             return redirect(url_for("dashboard"))
         if key == "BASE_URL" and not re.fullmatch(r"https?://[A-Za-z0-9._:/-]+", value):
             flash("Base URL must look like http://host:port.", "bad")
+            return redirect(url_for("dashboard"))
+        if key.startswith("DISCORD_WEBHOOK") and value and not re.fullmatch(r"https://\S+", value):
+            flash("Webhook must be an https:// URL.", "bad")
             return redirect(url_for("dashboard"))
 
     if updates:
@@ -1135,7 +1147,11 @@ def loot_upload(build, serial, stamp):
         os.replace(tmp, target)
     except OSError:
         abort(500)
-    _notify("loot", f"loot: {serial} {build} {stamp} ({len(data)} bytes)")
+    try:
+        _name = loot_machine_name(serial, build, stamp) or ""
+    except Exception:
+        _name = ""
+    _notify("loot", f"loot: {_name or serial} ({serial}) | {build}/{stamp} | {len(data)} bytes")
 
     # Offload: when an offload backend is configured, the blob leaves this
     # disk right after it lands. The name is derived here once (we hold the
@@ -1225,15 +1241,17 @@ def _notes_save(notes: dict) -> None:
         pass
 
 
-def _notify(kind: str, text: str) -> None:
-    """Discord webhook alert, fire-and-forget: never blocks or fails a request.
-
-    Per-kind webhook wins (DISCORD_WEBHOOK_HITS / _LOOT / _ROTATE), the shared
-    DISCORD_WEBHOOK is the fallback, empty everywhere means silent.
-    """
+def _webhook_url(kind: str) -> str:
+    """Per-kind webhook wins (DISCORD_WEBHOOK_HITS / _LOOT / _ROTATE), the
+    shared DISCORD_WEBHOOK is the fallback, empty everywhere means silent."""
     c = conf()
-    url = (c.get("DISCORD_WEBHOOK_" + kind.upper())
-           or c.get("DISCORD_WEBHOOK") or "").strip()
+    return (c.get("DISCORD_WEBHOOK_" + kind.upper())
+            or c.get("DISCORD_WEBHOOK") or "").strip()
+
+
+def _notify(kind: str, text: str) -> None:
+    """Discord webhook alert, fire-and-forget: never blocks or fails a request."""
+    url = _webhook_url(kind)
     if not url:
         return
     def post():
@@ -1255,7 +1273,15 @@ def _hits_append(session_id: str, ts: float, ip: str) -> None:
         hits.append({"session": session_id, "ts": ts, "ip": ip,
                      "last_seen": ts, "name": "", "serial": ""})
         _hits_save(hits)
-    _notify("hits", f"new hit: session {session_id[:12]} from {ip or '?'}")
+    if _webhook_url("hits"):
+        try:
+            name, serial = _nearest_machine(ts, loot_machines())
+        except Exception:
+            name, serial = "", ""
+        who = name or (f"machine {serial}" if serial else "unknown machine")
+        when = datetime.fromtimestamp(ts, SOFIA).strftime("%Y-%m-%d %H:%M:%S %Z")
+        _notify("hits", f"hit: {who} | {when} | ip {ip or '?'} | "
+                        f"session {session_id[:12]} | build {manifest().get('build', '?')}")
 
 
 def _hits_touch(ip: str, ts: float) -> None:

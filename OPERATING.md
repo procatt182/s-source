@@ -87,6 +87,20 @@ plus the folder password (configured, or random and persisted in
 from gofile, then use *Decrypt a downloaded blob* in the panel to get the zip
 back. Firebase Storage/Firestore work as alternates (`FIREBASE_*`).
 
+**Webhooks** - Dashboard -> Settings: paste a Discord webhook to get alerts
+(new hit with machine name, exact Sofia time, IP and session; loot uploads;
+stale rotation). Per-kind webhooks override the shared one, "clear webhooks"
+removes them all.
+
+**Vault** - long-lived secrets (GitHub PAT, gofile token, Firebase SA, panel
+seed password) are encrypted at rest in `config/secrets.env.enc`. The
+passphrase never lives on the VPS:
+```
+bash /opt/rbh-builder/tools/vault.sh unlock   # tmpfs copy for the panel
+bash /opt/rbh-builder/tools/vault.sh lock
+bash /opt/rbh-builder/tools/vault.sh rekey    # change passphrase
+```
+
 **Sessions** - sliver client on your PC points at the operator cfg
 (panel -> opcfg), connects to `<ip>:31337`.
 

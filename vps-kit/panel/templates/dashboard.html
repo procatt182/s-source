@@ -143,6 +143,30 @@
                 <label for="pwd">panel password</label>
                 <input id="pwd" type="password" name="panel_password" placeholder="(unchanged)">
             </div>
+            <div>
+                <label for="wh">discord webhook</label>
+                <input id="wh" type="text" name="discord_webhook"
+                       placeholder="{{ 'configured - paste to replace' if c.get('DISCORD_WEBHOOK') else 'https://discord.com/api/webhooks/...' }}">
+            </div>
+            <div>
+                <label for="wh_hits">webhook: hits (optional)</label>
+                <input id="wh_hits" type="text" name="discord_webhook_hits"
+                       placeholder="{{ 'configured' if c.get('DISCORD_WEBHOOK_HITS') else 'falls back to the main webhook' }}">
+            </div>
+            <div>
+                <label for="wh_loot">webhook: loot (optional)</label>
+                <input id="wh_loot" type="text" name="discord_webhook_loot"
+                       placeholder="{{ 'configured' if c.get('DISCORD_WEBHOOK_LOOT') else 'falls back to the main webhook' }}">
+            </div>
+            <div>
+                <label for="wh_rotate">webhook: rotation (optional)</label>
+                <input id="wh_rotate" type="text" name="discord_webhook_rotate"
+                       placeholder="{{ 'configured' if c.get('DISCORD_WEBHOOK_ROTATE') else 'falls back to the main webhook' }}">
+            </div>
+            <div>
+                <label for="clear_wh">clear webhooks</label>
+                <input id="clear_wh" type="checkbox" name="clear_webhook" value="1">
+            </div>
         </div>
         <div class="row"><button>save</button></div>
     </form>
