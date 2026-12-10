@@ -37,4 +37,6 @@ __pycache__/
 downloads/
 # vault plaintext leftovers - the encrypted kit/config/secrets.env.enc is fine
 vps-kit/config/campaign.conf.bak.*
+# local handoff notes may hold secrets - never commit
+continue.md
 .rbh-run/

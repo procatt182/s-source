@@ -66,6 +66,25 @@ case "${1:-}" in
         chmod 600 "$RUNTIME"
         echo "[+] unlocked: $RUNTIME ($(grep -c '=' "$RUNTIME") keys)"
         ;;
+    rekey)
+        # New passphrase, same secrets. RBH_VAULT_NEW_PASS or prompt.
+        [[ -f "$VAULT" ]] || { echo "[!] no vault: $VAULT"; exit 1; }
+        new="${RBH_VAULT_NEW_PASS:-}"
+        if [[ -z "$new" ]]; then
+            read -r -s -p "new passphrase: " new
+            echo
+        fi
+        [[ -n "$new" ]] || { echo "[!] empty passphrase"; exit 1; }
+        tmp="$(mktemp)"; chk="$(mktemp)"
+        trap 'rm -f "$tmp" "$chk" "$VAULT.new"' EXIT
+        decrypt "$VAULT" "$tmp"
+        openssl enc "${CIPHER[@]}" -pass pass:"$new" -in "$tmp" -out "$VAULT.new"
+        openssl enc -d "${CIPHER[@]}" -pass pass:"$new" -in "$VAULT.new" -out "$chk"
+        cmp -s "$tmp" "$chk" || { echo "[!] rekey round-trip failed - vault untouched"; exit 1; }
+        mv "$VAULT.new" "$VAULT"
+        chmod 600 "$VAULT"
+        echo "[+] rekeyed. Old passphrase no longer opens the vault."
+        ;;
     lock)
         if [[ -f "$RUNTIME" ]]; then
             shred -u "$RUNTIME" 2>/dev/null || rm -f "$RUNTIME"
@@ -83,7 +102,7 @@ case "${1:-}" in
         fi
         ;;
     *)
-        echo "usage: $0 init|unlock|lock|status" >&2
+        echo "usage: $0 init|unlock|lock|status|rekey" >&2
         exit 2
         ;;
 esac
