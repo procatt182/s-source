@@ -1,13 +1,66 @@
 {% extends "base.html" %}
 {% block title %}prase rat - machines{% endblock %}
 {% block main %}
+<meta http-equiv="refresh" content="30">
 
 <div class="page-head">
     <div>
         <h1>Machines</h1>
-        <div class="sub">one timeline per machine: hits and loot together</div>
+        <div class="sub">sessions and one timeline per machine, all Sofia time - refreshes every 30 s</div>
     </div>
-    <div class="actions"><span class="badge">{{ rows | length }} machine{{ 's' if rows | length != 1 }}</span></div>
+    <div class="actions">
+        <span class="badge">{{ rows | length }} machine{{ 's' if rows | length != 1 }}</span>
+        <a class="btn ghost small" href="{{ url_for('hits_export') }}">export csv</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-head"><h2>Sessions</h2></div>
+    <form method="get" action="{{ url_for('machines_page') }}">
+        <div class="row">
+            <input type="text" name="q" value="{{ q }}" placeholder="filter by name, session or ip">
+            <select name="state" style="max-width:180px">
+                <option value="">any state</option>
+                <option value="alive" {{ 'selected' if state == 'alive' }}>alive (&lt; 5 min)</option>
+                <option value="idle" {{ 'selected' if state == 'idle' }}>idle (5-30 min)</option>
+                <option value="dead" {{ 'selected' if state == 'dead' }}>dead (&gt; 30 min)</option>
+            </select>
+            <button class="ghost">search</button>
+            {% if q or state %}<a class="btn ghost small" href="{{ url_for('machines_page') }}">clear</a>{% endif %}
+        </div>
+    </form>
+    {% if entries %}
+    <table>
+        <thead>
+            <tr>
+                <th>when (Europe/Sofia)</th>
+                <th>session name</th>
+                <th>state</th>
+                <th>ip</th>
+                <th>last seen</th>
+                <th>session id</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for h in entries %}
+            <tr>
+                <td>{{ h.when }}</td>
+                <td>{{ h.label }}</td>
+                <td>
+                    {% if h.state == 'alive' %}<span class="badge ok"><span class="dot"></span>alive</span>
+                    {% elif h.state == 'idle' %}<span class="badge">idle</span>
+                    {% else %}<span class="badge bad">dead</span>{% endif %}
+                </td>
+                <td>{{ h.ip }}</td>
+                <td>{{ h.seen }}</td>
+                <td><span class="secret">{{ h.session }}</span></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No sessions match.</div>
+    {% endif %}
 </div>
 
 {% for row in rows %}

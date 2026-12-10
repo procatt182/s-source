@@ -152,7 +152,7 @@ by this repo**; the pipe only delivers.
 | piece | what it does |
 |---|---|
 | **nginx :10013** | artifact + manifest + loot routes, all behind `X-RBH-Key`; `/panel` proxies to Flask |
-| **panel :8080** (behind nginx) | dashboard (build, token, one-liner, services, build health), builds, binders (build + download, exe/pif twins), hits (sessions, Sofia time, filter/csv), machines (hits + loot timeline, notes/tags), stats (14-day chart, rotation age), loot (machines, decrypt-on-download), settings, rotate; Discord webhook alerts per kind |
+| **panel :8080** (behind nginx) | dashboard (build, token, one-liner, services, build health, stats + 14-day chart), builds (+ diff), binders (build + download, exe/pif twins), machines (sessions table + per-machine timeline, notes/tags, csv), loot (decrypt-on-download), settings, users, rotate; Discord alerts per kind |
 | **sliver** | :8888 implant listener, :31337 multiplayer (operator client) |
 | **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key -> rebuild -> publish -> manifest -> gate re-render -> prune (48 h builds, 7 d loot) |
 
