@@ -134,7 +134,7 @@ from a session â€” a restart restores it automatically. Verify:
 | symptom | cause | fix |
 |---|---|---|
 | pulls 403 | GitHub key â‰  panel key | sync them, rotate once |
-| no session, pulls 200 | beacon can't reach C2 | `c2.txt` points at the right `<ip>:8888` |
+| no session, pulls 200 | implant can't reach C2 | `c2.txt` points at the right `<ip>:8888` |
 | chain dies after stage 1 pull | server serving a stale build | re-sync: `cp /opt/rbh-builder/out/* /srv/payload/<build>/` or rotate |
 | loot page empty | panel just restarted mid-name-cache | refresh; names cache once per blob |
 | panel down | `systemctl status rbh-panel` | `journalctl -u rbh-panel -n 20` |

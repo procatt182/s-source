@@ -1097,7 +1097,7 @@ def _hits_append(session_id: str, ts: float, ip: str) -> None:
 
 
 def _hits_touch(ip: str, ts: float) -> None:
-    """A beacon request from this IP refreshes the newest session from it."""
+    """A check-in request from this IP refreshes the newest session from it."""
     if not ip:
         return
     with _hits_lock:

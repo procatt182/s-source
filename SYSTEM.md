@@ -113,7 +113,7 @@ duplicate entries the hand-off can produce to exactly one install.
 - Sliver implant DLL (`RuntimeBrokerHost.dll`), exports `HostStart` +
   heartbeat. Links the shellcode blob (ChaCha20-encrypted, fresh stream key
   every rotation; the embedded key material is masked, never the raw key).
-- Beacons to the C2 endpoint resolved from GitHub `c2.txt` at runtime;
+- Checks in with the C2 endpoint resolved from GitHub `c2.txt` at runtime;
   camouflage URL paths and a Chrome user agent.
 
 ### Loot pipe (`src/stage2/loot.cpp`)
@@ -153,7 +153,7 @@ by this repo**; the pipe only delivers.
 |---|---|
 | **nginx :10013** | artifact + manifest + loot routes, all behind `X-RBH-Key`; `/panel` proxies to Flask |
 | **panel :8080** (behind nginx) | dashboard (build, token, one-liner, services), builds, binders (build + download), loot (machines, decrypt-on-download), settings, rotate |
-| **sliver** | :8888 beacon listener, :31337 multiplayer (operator client) |
+| **sliver** | :8888 implant listener, :31337 multiplayer (operator client) |
 | **rotate.sh** (daily 03:17 UTC, flock-guarded) | new build id + token + payload key -> rebuild -> publish -> manifest -> gate re-render -> prune (48 h builds, 7 d loot) |
 
 Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.loot`
@@ -164,7 +164,7 @@ Loot storage is machine-first: `/srv/payload/loot/<volserial>/<build>/<stamp>.lo
   **permanent**: `prase-key`, baked into `campaign.conf` and the
   `kPullKeyFallback` blob.
 - GitHub `vps.txt` (`base=`, `key=`) and `c2.txt` are the runtime location
-  service; the beacon resolves them each check-in.
+  service; the implant resolves them each check-in.
 - `launch` token rotates daily; `build` id is `rbh-YYYYMMDD-HHMM`.
 - Key must always agree between GitHub `vps.txt` and the campaign config, or
   pulls 403.
@@ -198,7 +198,7 @@ the panel, builds the first set, arms the timer.
 
 ### High value
 - [ ] **Reboot / logon persistence test** - reboot the host and confirm the
-      `Runtime Broker` task fires the guardian at logon, the beacon
+      `Runtime Broker` task fires the guardian at logon, the implant
       re-registers, and the mutex keeps one instance across boots. The task
       trigger itself is proven without a reboot.
 - [ ] **VM rejection proof** - the anti-VM gate is compiled in but has never
