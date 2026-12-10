@@ -124,9 +124,22 @@ case "$TYPE" in
     exe|scr) DEFAULT_PAD=0;;
 esac
 if [[ -z "$PAD" ]]; then
-    # Vary the tail per build: a fixed pad is a fixed file size, and a fixed
-    # size per decoy type is itself a fingerprint.
-    PAD=$(( DEFAULT_PAD + (RANDOM % 8) * 4096 ))
+    DECOY_SIZE=$(stat -c %s "$DECOY")
+    BRIDGE_SIZE=$(stat -c %s "$OUT/binders/bridge_$BUILD_ID.exe")
+    if [[ "$FETCH" == "1" ]]; then
+        # Fetch mode: the file has no document inside, so aim the total at the
+        # decoy's own size - the delivered file then looks exactly as big as
+        # the document it claims to be. Clamped at 0 when the bridge is bigger.
+        if (( DECOY_SIZE > BRIDGE_SIZE + 560 )); then
+            PAD=$(( DECOY_SIZE - BRIDGE_SIZE - 560 ))
+        else
+            PAD=0
+        fi
+    else
+        # Embedded mode: bridge + decoy already outweigh the document, so the
+        # per-type profile is the closest plausible size.
+        PAD=$(( DEFAULT_PAD + (RANDOM % 8) * 4096 ))
+    fi
 fi
 if [[ "$FETCH" == "1" ]]; then
     python3 tools/append_binder_meta.py \
