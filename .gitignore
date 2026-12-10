@@ -35,4 +35,6 @@ __pycache__/
 *.pyc
 # --- runtime output / oversized payloads -------------------------------
 downloads/
+# vault plaintext leftovers - the encrypted kit/config/secrets.env.enc is fine
+vps-kit/config/campaign.conf.bak.*
 .rbh-run/

@@ -18,6 +18,14 @@ SYSHOST="https://github.com/trcrsired/windows-msvc-sysroot/releases/download/202
 
 # shellcheck disable=SC1090
 source "$KIT/config/campaign.conf"
+# Vault: secrets live encrypted at rest, only readable after
+# tools/vault.sh unlock (tmpfs copy). Missing = run locked.
+if [[ -f /run/rbh/secrets.env ]]; then
+    set -a
+    # shellcheck disable=SC1091
+    source /run/rbh/secrets.env
+    set +a
+fi
 
 [[ "$(id -u)" == "0" ]] || { echo "[!] run as root"; exit 1; }
 
@@ -117,8 +125,9 @@ if [[ ! -f "$BUILDER/panel/secret.key" ]]; then
     openssl rand -hex 32 > "$BUILDER/panel/secret.key"
     chmod 600 "$BUILDER/panel/secret.key"
 fi
-# Panel password: generate one if the config ships without.
-if ! grep -q '^PANEL_PASSWORD=..' "$BUILDER/config/campaign.conf"; then
+# Panel password: generate one only before the panel has any accounts -
+# afterwards the users file holds the hash and the config seed is moot.
+if [[ ! -f "$BUILDER/config/users.json" ]] && ! grep -q '^PANEL_PASSWORD=..' "$BUILDER/config/campaign.conf"; then
     PANEL_PW="$(openssl rand -hex 12)"
     sed -i "s|^PANEL_PASSWORD=.*|PANEL_PASSWORD=$PANEL_PW|" "$BUILDER/config/campaign.conf"
     echo "    panel password: $PANEL_PW   (also in /opt/rbh-builder/config/campaign.conf)"

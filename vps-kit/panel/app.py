@@ -212,12 +212,22 @@ def strip_warnings(text: str) -> str:
 # --- helpers -----------------------------------------------------------------
 
 def conf() -> dict:
+    """campaign.conf plus the unlocked vault, if any (vault wins).
+
+    /run/rbh/secrets.env only exists after `tools/vault.sh unlock` - encrypted
+    secrets stay unreadable at rest otherwise.
+    """
     out = {}
-    for line in CONF.read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, _, v = line.partition("=")
-            out[k.strip()] = v.strip()
+    for path in (CONF, Path("/run/rbh/secrets.env")):
+        try:
+            text = path.read_text()
+        except OSError:
+            continue
+        for line in text.splitlines():
+            line = line.strip()
+            if line and not line.startswith("#") and "=" in line:
+                k, _, v = line.partition("=")
+                out[k.strip()] = v.strip()
     return out
 
 
