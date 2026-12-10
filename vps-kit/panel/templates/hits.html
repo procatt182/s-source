@@ -7,7 +7,20 @@
         <h1>Hits</h1>
         <div class="sub">every new session, exact time in Sofia (Bulgaria)</div>
     </div>
-    <div class="actions"><span class="badge">{{ entries | length }} hit{{ 's' if entries | length != 1 }}</span></div>
+    <div class="actions">
+        <span class="badge">{{ entries | length }} hit{{ 's' if entries | length != 1 }}</span>
+        <a class="btn ghost small" href="{{ url_for('hits_export') }}">export csv</a>
+    </div>
+</div>
+
+<div class="card">
+    <form method="get" action="{{ url_for('hits') }}">
+        <div class="row">
+            <input type="text" name="q" value="{{ q }}" placeholder="filter by name, session or ip">
+            <button class="ghost">search</button>
+            {% if q %}<a class="btn ghost small" href="{{ url_for('hits') }}">clear</a>{% endif %}
+        </div>
+    </form>
 </div>
 
 <div class="card">
@@ -21,6 +34,8 @@
             <tr>
                 <th>when (Europe/Sofia)</th>
                 <th>session name</th>
+                <th>ip</th>
+                <th>last beacon</th>
                 <th>session id</th>
             </tr>
         </thead>
@@ -29,6 +44,10 @@
             <tr>
                 <td>{{ h.when }}</td>
                 <td>{{ h.label }}</td>
+                <td>{{ h.ip }}</td>
+                <td>
+                    {% if h.alive %}<span class="badge ok"><span class="dot"></span>alive{% else %}<span class="badge">{{ h.seen }}{% endif %}
+                </td>
                 <td><span class="secret">{{ h.session }}</span></td>
             </tr>
             {% endfor %}

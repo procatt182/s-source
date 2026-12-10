@@ -29,6 +29,20 @@
         <span class="v">{{ launch or 'none' }}
             {% if launch %}<button class="ghost small" data-copy="{{ launch }}">copy</button>{% endif %}</span>
     </div>
+    <h3 style="margin-top:18px">Build health</h3>
+    <div class="kv">
+        <span class="k">status</span>
+        <span class="v">
+            {% if health.ok %}<span class="badge ok"><span class="dot"></span>all artifacts present{% else %}<span class="badge bad"><span class="dot"></span>{{ health.issues | length }} issue{{ 's' if health.issues | length != 1 }}{% endif %}
+        </span>
+        {% for f in health.files %}
+        <span class="k">{{ f.key }}</span>
+        <span class="v">{{ f.name }} <span class="muted">{{ (f.size / 1024) | round(1) }} KB</span></span>
+        {% endfor %}
+        {% for issue in health.issues %}
+        <span class="k">issue</span><span class="v">{{ issue }}</span>
+        {% endfor %}
+    </div>
     {% if one_liner %}
     <h3 style="margin-top:18px">One-liner</h3>
     <pre style="max-height:none">{{ one_liner }}</pre>

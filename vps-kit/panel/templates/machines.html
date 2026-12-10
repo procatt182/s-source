@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}prase rat - machines{% endblock %}
+{% block main %}
+
+<div class="page-head">
+    <div>
+        <h1>Machines</h1>
+        <div class="sub">one timeline per machine: hits and loot together</div>
+    </div>
+    <div class="actions"><span class="badge">{{ rows | length }} machine{{ 's' if rows | length != 1 }}</span></div>
+</div>
+
+{% for row in rows %}
+{% set m = row.machine %}
+<div class="card">
+    <div class="card-head">
+        <h2>
+            {% if m.name %}{{ m.name }}{% else %}Machine {{ m.serial }}{% endif %}
+            <span class="muted" style="font-weight:400;font-size:12px">{{ m.serial }}</span>
+        </h2>
+        <span class="badge">{{ row.hits | length }} hit{{ 's' if row.hits | length != 1 }}</span>
+        <span class="badge">{{ m.count }} loot</span>
+        <span class="muted" style="font-size:12px">last {{ m.when }}</span>
+    </div>
+    <table>
+        <thead><tr><th>when (Sofia)</th><th>kind</th><th>detail</th></tr></thead>
+        <tbody>
+            {% for ts, kind, when, detail in row.events %}
+            <tr>
+                <td>{{ when }}</td>
+                <td><span class="badge {{ 'accent' if kind == 'hit' else '' }}">{{ kind }}</span></td>
+                <td>{{ detail }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+
+{% if unknown %}
+<div class="card">
+    <div class="card-head"><h2>Unattributed hits</h2></div>
+    <table>
+        <thead><tr><th>when (Sofia)</th><th>ip</th><th>session</th></tr></thead>
+        <tbody>
+            {% for h in unknown %}
+            <tr><td>{{ h.when }}</td><td>{{ h.ip }}</td><td><span class="secret">{{ h.session }}</span></td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+{% endblock %}
